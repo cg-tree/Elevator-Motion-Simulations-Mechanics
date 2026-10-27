@@ -1,3 +1,5 @@
+package common;
+
 public class BuildingConfigFactory {
     public static BuildingConfig getBuildingConfig(double floorToFloorHeight,
                                      double floorThickness,

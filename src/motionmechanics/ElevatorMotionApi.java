@@ -1,3 +1,5 @@
+package motionmechanics;
+
 public interface ElevatorMotionApi {
 
     void start(Direction direction);

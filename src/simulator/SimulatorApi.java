@@ -1,3 +1,5 @@
+package simulator;
+
 public interface SimulatorApi {
     SimulationState step(double dt, MotionCommand command);//(seconds, command)->nextState
     double getSensorPos(int floorNumber, SensorPlacement placement);//(floor#,placement)-> height in meters

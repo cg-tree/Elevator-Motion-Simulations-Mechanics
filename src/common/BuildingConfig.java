@@ -1,3 +1,5 @@
+package common;
+
 public record BuildingConfig(double floorToFloorHeight,
                              double elevatorMaxSpeed,
                              double floorThickness,

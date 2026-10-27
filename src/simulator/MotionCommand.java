@@ -1,3 +1,5 @@
+package simulator;
+
 public enum MotionCommand {
     START_UP,
     START_DOWN,
