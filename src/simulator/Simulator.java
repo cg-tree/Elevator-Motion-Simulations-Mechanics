@@ -15,17 +15,25 @@ public class Simulator implements SimulatorApi{
 
     @Override
     public double getSensorPos(int floorNumber, SensorPlacement placement) {
-        return 0;
+        double offset = buildingConfig.lowerSensorOffset();
+        if (placement == SensorPlacement.UPPER){
+            offset = buildingConfig.upperSensorOffset();
+        }
+        return (floorNumber-1)* buildingConfig.floorToFloorHeight() + offset;
     }
 
     @Override
     public double getElevatorSensorPos(double elevatorPos, SensorPlacement placement) {
-        return 0;
+        double offset = buildingConfig.lowerSensorOffset();
+        if (placement == SensorPlacement.UPPER){
+            offset = buildingConfig.upperSensorOffset();
+        }
+        return elevatorPos + offset;
     }
 
     @Override
     public boolean getSensorValue(double pos1, double pos2, double tol) {
-        return false;
+        return abs(pos1-pos2)<=tol;
     }
 
     private ElevatorState updateElevatorState(ElevatorState currentState, double dt, MotionCommand command){
@@ -90,5 +98,4 @@ public class Simulator implements SimulatorApi{
         double pos = currentState.pos() + (sign* buildingConfig.nudgeDistance());
         return new ElevatorState(pos,0);
     }
-
 }
