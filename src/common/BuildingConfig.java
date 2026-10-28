@@ -8,5 +8,5 @@ public record BuildingConfig(double floorToFloorHeight,
                              double elevatorAcceleration,
                              double nudgeDistance,
                              double sensorTolerance
-                             ) {
+) {
 }
