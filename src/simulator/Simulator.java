@@ -4,13 +4,71 @@ import common.BuildingConfig;
 import common.BuildingConfigFactory;
 import motionmechanics.Direction;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import static java.lang.Math.abs;
 
 public class Simulator implements SimulatorApi{
     BuildingConfig buildingConfig = BuildingConfigFactory.getBuildingConfig();
+    MotionCommand motionCommand = MotionCommand.STOP;
+    List<ElevatorState> elevatorStates;
+    public Simulator(){
+        elevatorStates = new ArrayList<>();
+        elevatorStates.add(new ElevatorState(0,0));
+    }
+
+    public int upperFloorSensorTriggered() {
+        double elevatorPos = getElevatorState().pos();
+        int floor = 1 + (int)(elevatorPos/ buildingConfig.floorToFloorHeight());
+        boolean triggered = false;
+        double elevatorUpper = getElevatorSensorPos(elevatorPos,SensorPlacement.UPPER);
+        double elevatorLower = getElevatorSensorPos(elevatorPos, SensorPlacement.LOWER);
+        triggered = getSensorValue(elevatorLower,
+                getSensorPos(floor,SensorPlacement.UPPER),
+                buildingConfig.sensorTolerance());
+        triggered = triggered || getSensorValue(elevatorUpper,
+                getSensorPos(floor,SensorPlacement.UPPER),
+                buildingConfig.sensorTolerance());
+        if(triggered){ return floor;}
+        return 0;
+    }
+    public int lowerFloorSensorTriggered() {
+        double elevatorPos = getElevatorState().pos();
+        int floor = 1 + (int)(elevatorPos/ buildingConfig.floorToFloorHeight());
+        boolean triggered = false;
+        double elevatorUpper = getElevatorSensorPos(elevatorPos,SensorPlacement.UPPER);
+        double elevatorLower = getElevatorSensorPos(elevatorPos, SensorPlacement.LOWER);
+        triggered = getSensorValue(elevatorLower,
+                getSensorPos(floor,SensorPlacement.LOWER),
+                buildingConfig.sensorTolerance());
+        triggered = triggered || getSensorValue(elevatorUpper,
+                getSensorPos(floor,SensorPlacement.LOWER),
+                buildingConfig.sensorTolerance());
+        if(triggered){ return floor;}
+        return 0;
+    }
+
+    public boolean isAligned(){
+        int upper = upperFloorSensorTriggered();
+        int lower = lowerFloorSensorTriggered();
+        if(upper==0 || lower == 0){
+            return false;}
+        else if (upper != lower) {
+            return false;
+        }
+        return true;
+    }
     @Override
     public SimulationState step(double dt, MotionCommand command) {
         return null;
+    }
+    public SimulationState step(double dt){
+        return step(dt,motionCommand);
+    }
+
+    public void setMotionCommand(MotionCommand motionCommand) {
+        this.motionCommand = motionCommand;
     }
 
     @Override
@@ -98,4 +156,9 @@ public class Simulator implements SimulatorApi{
         double pos = currentState.pos() + (sign* buildingConfig.nudgeDistance());
         return new ElevatorState(pos,0);
     }
+
+    public ElevatorState getElevatorState(){
+        return elevatorStates.getLast();
+    }
+
 }

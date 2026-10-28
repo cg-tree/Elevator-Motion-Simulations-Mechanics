@@ -1,0 +1,47 @@
+package motionmechanics;
+
+import simulator.MotionCommand;
+import simulator.Simulator;
+
+public class ElevatorMotion implements ElevatorMotionApi{
+
+    Simulator simulator;
+    public ElevatorMotion(){
+        simulator = new Simulator();
+    }
+    @Override
+    public void start(Direction direction) {
+        switch (direction){
+            case DOWN -> {simulator.setMotionCommand(MotionCommand.START_DOWN);}
+            case UP -> {simulator.setMotionCommand(MotionCommand.START_UP);}
+        }
+    }
+
+    @Override
+    public void stop() {
+        simulator.setMotionCommand(MotionCommand.STOP);
+    }
+
+    @Override
+    public void nudge(Direction direction) {
+        switch (direction){
+            case DOWN -> {simulator.setMotionCommand(MotionCommand.NUDGE_DOWN);}
+            case UP -> {simulator.setMotionCommand(MotionCommand.NUDGE_UP);}
+        }
+    }
+
+    @Override
+    public int upperFloorSensorTriggered() {
+        return simulator.upperFloorSensorTriggered();
+    }
+
+    @Override
+    public int lowerFloorSensorTriggered() {
+        return simulator.lowerFloorSensorTriggered();
+    }
+
+    @Override
+    public boolean isAligned() {
+        return simulator.isAligned();
+    }
+}
