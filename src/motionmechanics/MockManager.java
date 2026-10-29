@@ -1,5 +1,6 @@
 package motionmechanics;
 
+import common.Direction;
 import common.Tickable;
 
 import java.util.Random;

@@ -2,25 +2,27 @@ package simulator;
 
 import common.BuildingConfig;
 import common.BuildingConfigFactory;
-import motionmechanics.Direction;
+import common.Direction;
 
-import java.util.ArrayList;
-import java.util.List;
+//import java.util.ArrayList;
+//import java.util.List;
 
 import static java.lang.Math.abs;
 
 public class Simulator implements SimulatorApi{
-    BuildingConfig buildingConfig = BuildingConfigFactory.getBuildingConfig();
-    MotionCommand motionCommand = MotionCommand.STOP;
-    List<ElevatorState> elevatorStates;
+    private static final int numFloors = 10; // change config in future but numFloors = BuildingConfig.numFloors()
+    private BuildingConfig buildingConfig = BuildingConfigFactory.getBuildingConfig();
+    private MotionCommand motionCommand = MotionCommand.STOP;
+    private ElevatorState elevatorState = new ElevatorState(0,0);// looks like we are only using current state 
+    //List<ElevatorState> elevatorStates; 
     public Simulator(){
-        elevatorStates = new ArrayList<>();
-        elevatorStates.add(new ElevatorState(0,0));
+       // elevatorStates = new ArrayList<>();
+       // elevatorStates.add(new ElevatorState(0,0));
     }
 
     public int upperFloorSensorTriggered() {
         double elevatorPos = getElevatorState().pos();
-        int floor = 1 + (int)(elevatorPos/ buildingConfig.floorToFloorHeight());
+        int floor = floorAt(elevatorPos);
         boolean triggered = false;
         double elevatorUpper = getElevatorSensorPos(elevatorPos,SensorPlacement.UPPER);
         double elevatorLower = getElevatorSensorPos(elevatorPos, SensorPlacement.LOWER);
@@ -35,7 +37,7 @@ public class Simulator implements SimulatorApi{
     }
     public int lowerFloorSensorTriggered() {
         double elevatorPos = getElevatorState().pos();
-        int floor = 1 + (int)(elevatorPos/ buildingConfig.floorToFloorHeight());
+        int floor = floorAt(elevatorPos);
         boolean triggered = false;
         double elevatorUpper = getElevatorSensorPos(elevatorPos,SensorPlacement.UPPER);
         double elevatorLower = getElevatorSensorPos(elevatorPos, SensorPlacement.LOWER);
@@ -47,6 +49,14 @@ public class Simulator implements SimulatorApi{
                 buildingConfig.sensorTolerance());
         if(triggered){ return floor;}
         return 0;
+    }
+
+    double maxPos(){
+        return (numFloors -1) * buildingConfig.floorToFloorHeight();
+    }
+    private int floorAt(double pos){
+        int f = 1 + (int) Math.floor(pos / buildingConfig.floorToFloorHeight());
+        return f;
     }
 
     public boolean isAligned(){
@@ -61,7 +71,22 @@ public class Simulator implements SimulatorApi{
     }
     @Override
     public SimulationState step(double dt, MotionCommand command) {
-        elevatorStates.add(updateElevatorState(elevatorStates.getLast(),dt, motionCommand));
+        
+        ElevatorState nxt = updateElevatorState(elevatorState,dt, command);
+        
+        // bound the car to building 
+        if(nxt.pos() < 0){
+            nxt = new ElevatorState(0,0);
+        }else if(nxt.pos() > maxPos()){
+            nxt = new ElevatorState(maxPos(),0);
+
+        }
+        elevatorState = nxt;
+        
+        
+        if(command == MotionCommand.NUDGE_UP || command == MotionCommand.NUDGE_DOWN){
+            motionCommand = MotionCommand.STOP; // reset after step
+        }
         return null;
     }
     public SimulationState step(double dt){
@@ -108,16 +133,19 @@ public class Simulator implements SimulatorApi{
 
     private ElevatorState stopElevator(ElevatorState currentState, double dt) {
         double sign =1;
+
+        
         if(currentState.velocity()>0)
             sign = -1;
         double acceleration = sign * buildingConfig.elevatorAcceleration();
 
         double vnext = currentState.velocity()+ acceleration*dt;
         double dx = currentState.velocity()*dt + (acceleration*dt*dt*0.5);
+        if(currentState.velocity() == 0){return currentState;}
         if(currentState.velocity()*vnext<0){//overshooting detection
             double dt1 = -1*currentState.velocity()/acceleration;//time to velocity = 0
             vnext = 0;
-            dx = currentState.velocity()*dt1 + (acceleration*dt*dt*0.5);//corrected dx using dt1
+            dx = currentState.velocity()*dt1 + (acceleration*dt1*dt1*0.5);//corrected dx using dt1
         }
         return new ElevatorState(currentState.pos()+dx, vnext);
     }
@@ -159,7 +187,7 @@ public class Simulator implements SimulatorApi{
     }
 
     public ElevatorState getElevatorState(){
-        return elevatorStates.getLast();
+        return elevatorState;
     }
 
 }

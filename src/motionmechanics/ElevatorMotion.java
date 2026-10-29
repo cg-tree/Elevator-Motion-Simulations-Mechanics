@@ -1,5 +1,6 @@
 package motionmechanics;
 
+import common.Direction;
 import simulator.MotionCommand;
 import simulator.Simulator;
 
