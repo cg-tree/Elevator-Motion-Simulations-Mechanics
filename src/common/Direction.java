@@ -1,4 +1,4 @@
-package motionmechanics;
+package common;
 
 public enum Direction {
     DOWN,UP

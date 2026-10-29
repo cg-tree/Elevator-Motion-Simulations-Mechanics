@@ -1,32 +1,102 @@
 package gui;
 
+import java.util.function.Supplier;
 import common.BuildingConfig;
 import javafx.scene.canvas.Canvas;
 import javafx.scene.canvas.GraphicsContext;
+import javafx.scene.text.TextAlignment;
+import simulator.ElevatorState;
+import simulator.SimulationState;
+import simulator.Simulator;
 
 public class ViewportCanvas extends Canvas {
     private static final double WIDTH_PX = 600;
     private static final double HEIGHT_PX = 600;
-    private Dimensions dims;
-    State state;
+    private final Supplier<ElevatorState> elevator;
+    private final Supplier<SimulationState> simulationState;
 
-    public ViewportCanvas(BuildingConfig cfg, State state) {
+    private final BuildingConfig cfg;
+    private Dimensions dims;
+    //State state;
+    private double carBottomWorldY;
+
+    public ViewportCanvas(BuildingConfig cfg, Supplier<SimulationState> simulationState) {
         super(WIDTH_PX, HEIGHT_PX);
-        this.state = state;
+        this.cfg = cfg;
+        this.simulationState = simulationState;
+
+        this.elevator = ()->{return simulationState.get().elevatorState();};
         this.dims = new Dimensions(cfg);
         render();
     }
 
     public void render() {
-        GraphicsContext gc = getGraphicsContext2D();
-        gc.setStroke(Theme.NEUTRAL_500);
 
-        gc.save();
-        gc.translate(
-                worldToSceneX(dims.sceneLeftToCarLeft()),
-                worldToSceneY(state.carBottomWorldY() + dims.carHeight()));
+        carBottomWorldY = elevator.get().pos();
+        GraphicsContext gc = getGraphicsContext2D();
+        gc.setFill(Theme.NEUTRAL_800);
+        gc.fillRect(0,0,getWidth(),getHeight()); 
+
+
+        drawFloors(gc);
         drawCar(gc);
-        gc.restore();
+    }
+
+    private void drawFloors(GraphicsContext gc){
+        double h = cfg.floorToFloorHeight();
+        double sensLength= 20;
+
+        gc.setFont(Theme.FONT_MONO_SM);
+        gc.setTextAlign(TextAlignment.LEFT);
+        
+        for(int i =1; i<= Simulator.numFloors; i ++){
+            double floorWorldY = ( i - 1) * h;
+            double sy = worldToSceneY(floorWorldY);
+
+            gc.setStroke(Theme.NEUTRAL_500);
+            gc.setLineWidth(2);
+            gc.strokeLine(0, sy, getWidth(), sy);
+            gc.setFill(Theme.NEUTRAL_400);
+            gc.fillText("FLOOR " + i, 8, sy-6);
+
+            // sensor little things on the shaft
+            gc.setStroke(Theme.YELLOW_500);
+            gc.setLineWidth(3);
+            for(double offset : new double []{cfg.lowerSensorOffset(), cfg.upperSensorOffset()}){
+                double y = worldToSceneY(floorWorldY + offset);
+                gc.strokeLine(0,y,sensLength,y);
+                gc.strokeLine(getWidth() - sensLength, y ,getWidth(), y);
+
+            }
+        }
+    }
+
+    private void drawCar(GraphicsContext gc) {
+        double ppm = pixelsPerMeter();
+        double x = worldToSceneX(dims.sceneLeftToCarLeft());
+        double y = worldToSceneY(carBottomWorldY+dims.carHeight());
+        double w = dims.carWidth() * ppm;
+        double hgt = dims.carHeight() * ppm;
+
+        //gc.save();
+        gc.setFill(Theme.NEUTRAL_700);
+        gc.fillRect(x, y, w, hgt);
+        gc.setStroke(Theme.GREEN_600);
+        gc.setLineWidth(2);
+        gc.strokeRect(x, y, w, hgt);
+
+        gc.setFill(Theme.GREEN_400);
+        gc.setFont(Theme.FONT_MONO_MD);
+        gc.setTextAlign(TextAlignment.CENTER);
+        gc.fillText("CAR", x + w / 2, y + hgt / 2);
+
+        //sensor
+        gc.setStroke(Theme.RED_400);
+        gc.setLineWidth(3);
+        for (double offset : new double[]{cfg.lowerSensorOffset(), cfg.upperSensorOffset()}) {
+            double sy = worldToSceneY(carBottomWorldY + offset);
+            gc.strokeLine(x, sy, x + w, sy);
+        }
     }
 
     private double pixelsPerMeter() {
@@ -45,19 +115,11 @@ public class ViewportCanvas extends Canvas {
     }
 
     public double viewportTopWorldY() {
-        return state.carBottomWorldY() + dims.carHeight() + dims.carTopToSceneTop();
+        return carBottomWorldY + dims.carHeight() + dims.carTopToSceneTop();
     }
 
 
-    private void drawCar(GraphicsContext gc) {
-        double ppm = pixelsPerMeter();
-        gc.save();
-        gc.setStroke(Theme.GREEN_600);
-        gc.strokeRect(0, 0, dims.carWidth() * ppm, dims.carHeight() * ppm);
-        gc.strokeText("CAR", 0, 0);
-        gc.restore();
-    }
+    
 
-    public record State(double carBottomWorldY) {
-    }
+   
 }

@@ -1,5 +1,7 @@
 package motionmechanics;
 
+import common.Direction;
+
 public interface ElevatorMotionApi {
 
     void start(Direction direction);

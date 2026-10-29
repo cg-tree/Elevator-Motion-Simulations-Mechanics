@@ -1,13 +1,14 @@
 package motionmechanics;
 
+import common.Direction;
 import simulator.MotionCommand;
 import simulator.Simulator;
 
 public class ElevatorMotion implements ElevatorMotionApi{
 
     Simulator simulator;
-    public ElevatorMotion(){
-        simulator = new Simulator();
+    public ElevatorMotion(Simulator sim){
+        this.simulator = sim;
     }
     @Override
     public void start(Direction direction) {
