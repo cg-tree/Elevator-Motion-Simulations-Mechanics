@@ -10,7 +10,9 @@ import common.Direction;
 import static java.lang.Math.abs;
 
 public class Simulator implements SimulatorApi{
-    private static final int numFloors = 10; // change config in future but numFloors = BuildingConfig.numFloors()
+
+    
+    public static final int numFloors = 10; // change config in future but numFloors = BuildingConfig.numFloors()
     private BuildingConfig buildingConfig = BuildingConfigFactory.getBuildingConfig();
     private MotionCommand motionCommand = MotionCommand.STOP;
     private ElevatorState elevatorState = new ElevatorState(0,0);// looks like we are only using current state 

@@ -1,5 +1,6 @@
 package gui;
 
+import java.util.function.Supplier;
 import common.BuildingConfig;
 import javafx.scene.canvas.Canvas;
 import javafx.scene.canvas.GraphicsContext;
@@ -18,19 +19,20 @@ public class Plot extends Canvas {
 
     private final BuildingConfig cfg;
     State state;
+    private final Supplier<ElevatorState> elevatorSource;
 
     private boolean wasMoving = false;
 
-    public Plot(BuildingConfig cfg, State state) {
+    public Plot(BuildingConfig cfg, Supplier<ElevatorState> elevatorSource) {
         super(WIDTH_PX, HEIGHT_PX);
         this.cfg = cfg;
-        this.state = state;
-        render();
+        this.elevatorSource = elevatorSource;
+        resetPlot(getGraphicsContext2D());
     }
 
     public void render() {
         GraphicsContext gc = getGraphicsContext2D();
-        ElevatorState elevator = state.elevatorState();
+        ElevatorState elevator = elevatorSource.get();
 
         double speed = elevator.velocity();
         double pos = elevator.pos();
