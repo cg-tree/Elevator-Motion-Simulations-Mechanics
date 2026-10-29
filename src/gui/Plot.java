@@ -46,6 +46,7 @@ public class Plot extends Canvas {
     }
 
     public void render() {
+        updateInflectionPoints();
         GraphicsContext gc = getGraphicsContext2D();
         ElevatorState elevator = elevatorSource.get();
 
