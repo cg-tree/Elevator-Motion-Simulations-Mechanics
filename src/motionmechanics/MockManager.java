@@ -1,0 +1,84 @@
+package motionmechanics;
+
+import common.Tickable;
+
+import java.util.Random;
+
+/**
+ * This class acts like a Manager would to demonstrate and test the project.
+ */
+public class MockManager implements Tickable {
+    private final Random rng = new Random();
+    private final ElevatorMotionApi api;
+    private int currentFloor = 1;
+    private double t = 0;
+    private Action nextAction = null;
+    private Double nextActionAt = null;
+    private Integer destinationFloor = null;
+
+    public MockManager(ElevatorMotionApi api) {
+        this.api = api;
+    }
+
+    @Override
+    public void tick(double dt) {
+        t += dt;
+        if (nextAction == null) {
+            randomAction();
+            return;
+        }
+
+        // The - dt / 2 avoids an action running 1 time step late due to floating point error.
+        if (t < nextActionAt - dt / 2) {
+            return;
+        }
+        switch (nextAction) {
+            case STOP -> {
+                api.stop();
+                nextAction = Action.WAIT;
+                nextActionAt = t + 1;
+            }
+            case WAIT -> {
+                // Update the state keeping track of where the elevator is.
+                currentFloor = destinationFloor;
+                destinationFloor = null;
+                nextAction = null;
+                nextActionAt = null;
+                randomAction();
+            }
+        }
+    }
+
+    private void randomAction() {
+        if (rng.nextBoolean()) {
+            nextAction = Action.WAIT;
+            nextActionAt = t + 1;
+            destinationFloor = currentFloor;
+        } else {
+            travelToFloor(rng.nextInt(1, 11));
+        }
+    }
+
+    private void travelToFloor(int destFloor) {
+        if (destFloor < 1 || 10 < destFloor || destFloor == currentFloor) {
+            return;
+        }
+        destinationFloor = destFloor;
+        int nFloors = Math.abs(currentFloor - destFloor);
+        Direction dir = (currentFloor - destFloor) > 0 ? Direction.DOWN : Direction.UP;
+        travel(dir, nFloors);
+    }
+
+    private void travel(Direction dir, int nFloors) {
+        if (nextAction != null) {
+            // Disallow a new action until the current one has finished.
+            return;
+        }
+
+        api.start(dir);
+        nextAction = Action.STOP;
+        nextActionAt = t + nFloors;
+    }
+
+    private enum Action { STOP, WAIT }
+}
