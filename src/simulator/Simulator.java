@@ -61,6 +61,7 @@ public class Simulator implements SimulatorApi{
     }
     @Override
     public SimulationState step(double dt, MotionCommand command) {
+        elevatorStates.add(updateElevatorState(elevatorStates.getLast(),dt, motionCommand));
         return null;
     }
     public SimulationState step(double dt){
