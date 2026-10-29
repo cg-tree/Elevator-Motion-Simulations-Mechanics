@@ -22,7 +22,7 @@ public class GuiMain extends Application {
         Simulator sim = new Simulator();
         ElevatorMotion motion = new ElevatorMotion(sim);
 
-        AppView appView = new AppView(cfg, sim::getElevatorState,motion);
+        AppView appView = new AppView(cfg, sim::getSimulationState,motion);
 
         SimClock clock = new SimClock(appView::render);
         //clock.add(new motionmechanics.MockManager(motion)); // manager drive car

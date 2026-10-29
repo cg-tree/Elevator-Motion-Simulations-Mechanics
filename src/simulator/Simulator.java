@@ -16,11 +16,8 @@ public class Simulator implements SimulatorApi{
     private BuildingConfig buildingConfig = BuildingConfigFactory.getBuildingConfig();
     private MotionCommand motionCommand = MotionCommand.STOP;
     private ElevatorState elevatorState = new ElevatorState(0,0);// looks like we are only using current state 
-    //List<ElevatorState> elevatorStates; 
-    public Simulator(){
-       // elevatorStates = new ArrayList<>();
-       // elevatorStates.add(new ElevatorState(0,0));
-    }
+    private SimulationState simulationState = new SimulationState(elevatorState,motionCommand);
+
 
     public int upperFloorSensorTriggered() {
         double elevatorPos = getElevatorState().pos();
@@ -72,7 +69,7 @@ public class Simulator implements SimulatorApi{
         return true;
     }
     @Override
-    public SimulationState step(double dt, MotionCommand command) {
+    public void step(double dt, MotionCommand command) {
         
         ElevatorState nxt = updateElevatorState(elevatorState,dt, command);
         
@@ -85,14 +82,13 @@ public class Simulator implements SimulatorApi{
         }
         elevatorState = nxt;
         
-        
+        simulationState =  new SimulationState(elevatorState, motionCommand);
         if(command == MotionCommand.NUDGE_UP || command == MotionCommand.NUDGE_DOWN){
             motionCommand = MotionCommand.STOP; // reset after step
         }
-        return null;
     }
-    public SimulationState step(double dt){
-        return step(dt,motionCommand);
+    public void step(double dt){
+        step(dt,motionCommand);
     }
 
     public void setMotionCommand(MotionCommand motionCommand) {
@@ -120,6 +116,11 @@ public class Simulator implements SimulatorApi{
     @Override
     public boolean getSensorValue(double pos1, double pos2, double tol) {
         return abs(pos1-pos2)<=tol;
+    }
+
+    @Override
+    public SimulationState getSimulationState() {
+        return simulationState;
     }
 
     private ElevatorState updateElevatorState(ElevatorState currentState, double dt, MotionCommand command){

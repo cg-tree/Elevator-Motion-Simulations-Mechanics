@@ -1,5 +1,6 @@
 package gui;
 
+import java.util.ArrayList;
 import java.util.function.Supplier;
 import common.BuildingConfig;
 import javafx.scene.canvas.Canvas;
@@ -7,6 +8,10 @@ import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.paint.Color;
 import javafx.scene.text.TextAlignment;
 import simulator.ElevatorState;
+import simulator.MotionCommand;
+import simulator.SimulationState;
+
+import static java.lang.Math.abs;
 
 /**
  * Draws the position vs speed plot.
@@ -20,13 +25,23 @@ public class Plot extends Canvas {
     private final BuildingConfig cfg;
     State state;
     private final Supplier<ElevatorState> elevatorSource;
+    private final Supplier<SimulationState> simulationSource;
+
+    //[start, last, last, last]
+    //[start, maxspeed, last, last]
+    //[start, maxspeed, stop, last]
+    private final SimulationState inflectionPoints[] = new SimulationState[4];
 
     private boolean wasMoving = false;
 
-    public Plot(BuildingConfig cfg, Supplier<ElevatorState> elevatorSource) {
+    public Plot(BuildingConfig cfg, Supplier<SimulationState> simulationSource) {
         super(WIDTH_PX, HEIGHT_PX);
         this.cfg = cfg;
-        this.elevatorSource = elevatorSource;
+        this.simulationSource = simulationSource;
+        this.elevatorSource = ()->{return simulationSource.get().elevatorState();};
+        for (int i = 0; i < 4; i++) {
+            inflectionPoints[i] = simulationSource.get();//initialize points on plot
+        }
         resetPlot(getGraphicsContext2D());
     }
 
@@ -37,7 +52,7 @@ public class Plot extends Canvas {
         double speed = elevator.velocity();
         double pos = elevator.pos();
 
-        boolean isMoving = Math.abs(speed) > 0.001;
+        boolean isMoving = abs(speed) > 0.001;
         if (!wasMoving && isMoving) //clear plot when car moves again
             resetPlot(gc);
         wasMoving = isMoving;
@@ -95,6 +110,68 @@ public class Plot extends Canvas {
         );
     }
 
+    /**
+     *
+     * inflectionPoints[] will never contain a SimulationState with MotionCommand == Nudge_*
+     * inflectionPoints[0] is only ever updated when starting from a stop.
+     * inflectionPoints[1,2] will contain points where the elevator speed is maximum, but
+     *      not necessarily equal to MaxSpeed
+     * inflectionPoints[3] is always updated to contain the latest point which is not a nudge
+     *
+     * Note some of this may look a little funny. It is largely due to the fact
+     * that Simulation State has the motion command paired with the RESULTING
+     * ElevatorState, NOT the INITIAL ElevatorState.
+     * if last command was start_* and current command is stop then inflectionPoints[2]
+     * has elevator state = last elevator state, the initial configuration when the Stop
+     * command was recieved.
+     * this is why the STOP case below only ever updates inflectionPoints[3]
+     *
+     * */
+    private void updateInflectionPoints(){
+        var next = simulationSource.get();
+        double lastPos = inflectionPoints[3].elevatorState().pos();
+        double lastVel = inflectionPoints[3].elevatorState().velocity();
+        MotionCommand lastCmd = inflectionPoints[3].motionCommand();
+        switch (next.motionCommand()){
+            case STOP -> {
+                inflectionPoints[3] = next;
+                break;
+            }
+            case START_DOWN -> {
+                if(lastCmd == MotionCommand.STOP || lastCmd == MotionCommand.START_UP){
+                    inflectionPoints[0] = next;
+                    inflectionPoints[1] = next;
+                    inflectionPoints[2] = next;
+                    inflectionPoints[3] = next;
+                }else if (lastCmd == MotionCommand.START_DOWN) {
+                    inflectionPoints[2] = next;
+                    inflectionPoints[3] = next;
+                    //update second point if we haven't reached max speed yet
+                    if(abs(lastVel)< cfg.elevatorMaxSpeed()){
+                        inflectionPoints[1] = next;
+                    }
+                }
+                break;
+            }
+            case START_UP -> {
+                if(lastCmd == MotionCommand.STOP || lastCmd == MotionCommand.START_DOWN){
+                    inflectionPoints[0] = next;
+                    inflectionPoints[1] = next;
+                    inflectionPoints[2] = next;
+                    inflectionPoints[3] = next;
+                } else if (lastCmd == MotionCommand.START_UP) {
+                    inflectionPoints[2] = next;
+                    inflectionPoints[3] = next;
+                    //update second point if we weren't at max speed last step
+                    if(abs(lastVel)< cfg.elevatorMaxSpeed()){
+                        inflectionPoints[1] = next;
+                    }
+                }
+                break;
+            }
+            default -> {}
+        }
+    }
     public double worldToSceneY(double worldY) {
         return (HEIGHT_PX - 20) - (worldY * pixelsPerMeter());
     }

@@ -9,6 +9,7 @@ import javafx.scene.control.Label;
 import javafx.scene.layout.*;
 import motionmechanics.ElevatorMotionApi;
 import simulator.ElevatorState;
+import simulator.SimulationState;
 
 
 public class AppView extends BorderPane {
@@ -16,12 +17,15 @@ public class AppView extends BorderPane {
     private final ViewportCanvas canvas;
     private final Label status = new Label();
     private final Supplier<ElevatorState> elevatorSource;
+    private final Supplier<SimulationState> simulationSource;
+
     private final ElevatorMotionApi api;
 
     //private final Plot plot;
     
-    public AppView(BuildingConfig cfg, Supplier<ElevatorState> elevatorSource,ElevatorMotionApi api) {
-        this.elevatorSource = elevatorSource;
+    public AppView(BuildingConfig cfg, Supplier<SimulationState> simulationSource, ElevatorMotionApi api) {
+        this.simulationSource=simulationSource;
+        this.elevatorSource = ()->{return simulationSource.get().elevatorState();};
         this.api = api;
         this.setBackground(new Background(new BackgroundFill(Theme.NEUTRAL_900, null, null)));
 
@@ -30,7 +34,7 @@ public class AppView extends BorderPane {
         frame.setMaxSize(Region.USE_PREF_SIZE , Region.USE_PREF_SIZE);
 
         // draw everything
-        canvas = new ViewportCanvas(cfg, elevatorSource);
+        canvas = new ViewportCanvas(cfg, simulationSource);
         frame.getChildren().add(canvas);
         this.setCenter(frame);
 

@@ -6,26 +6,32 @@ import javafx.scene.canvas.Canvas;
 import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.text.TextAlignment;
 import simulator.ElevatorState;
+import simulator.SimulationState;
 import simulator.Simulator;
 
 public class ViewportCanvas extends Canvas {
     private static final double WIDTH_PX = 600;
     private static final double HEIGHT_PX = 600;
     private final Supplier<ElevatorState> elevator;
+    private final Supplier<SimulationState> simulationState;
+
     private final BuildingConfig cfg;
     private Dimensions dims;
     //State state;
     private double carBottomWorldY;
 
-    public ViewportCanvas(BuildingConfig cfg, Supplier<ElevatorState> elevator) {
+    public ViewportCanvas(BuildingConfig cfg, Supplier<SimulationState> simulationState) {
         super(WIDTH_PX, HEIGHT_PX);
         this.cfg = cfg;
-        this.elevator = elevator;
+        this.simulationState = simulationState;
+
+        this.elevator = ()->{return simulationState.get().elevatorState();};
         this.dims = new Dimensions(cfg);
         render();
     }
 
     public void render() {
+
         carBottomWorldY = elevator.get().pos();
         GraphicsContext gc = getGraphicsContext2D();
         gc.setFill(Theme.NEUTRAL_800);
