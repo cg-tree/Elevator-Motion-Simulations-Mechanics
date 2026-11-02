@@ -1,6 +1,5 @@
 package gui;
 
-import java.util.ArrayList;
 import java.util.function.Supplier;
 import common.BuildingConfig;
 import javafx.scene.canvas.Canvas;
@@ -8,7 +7,7 @@ import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.paint.Color;
 import javafx.scene.text.TextAlignment;
 import simulator.ElevatorState;
-import simulator.MotionCommand;
+import common.MotionCommand;
 import simulator.SimulationState;
 
 import static java.lang.Math.abs;

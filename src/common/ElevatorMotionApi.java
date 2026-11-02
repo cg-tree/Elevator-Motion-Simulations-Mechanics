@@ -1,6 +1,4 @@
-package motionmechanics;
-
-import common.Direction;
+package common;
 
 public interface ElevatorMotionApi {
 

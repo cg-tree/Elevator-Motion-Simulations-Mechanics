@@ -7,7 +7,7 @@ import javafx.geometry.Pos;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.layout.*;
-import motionmechanics.ElevatorMotionApi;
+import common.ElevatorMotionApi;
 import simulator.ElevatorState;
 import simulator.SimulationState;
 

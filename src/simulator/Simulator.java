@@ -1,8 +1,6 @@
 package simulator;
 
-import common.BuildingConfig;
-import common.BuildingConfigFactory;
-import common.Direction;
+import common.*;
 
 //import java.util.ArrayList;
 //import java.util.List;
@@ -23,7 +21,7 @@ public class Simulator implements SimulatorApi{
         double elevatorPos = getElevatorState().pos();
         int floor = floorAt(elevatorPos);
         boolean triggered = false;
-        double elevatorUpper = getElevatorSensorPos(elevatorPos,SensorPlacement.UPPER);
+        double elevatorUpper = getElevatorSensorPos(elevatorPos, SensorPlacement.UPPER);
         double elevatorLower = getElevatorSensorPos(elevatorPos, SensorPlacement.LOWER);
         triggered = getSensorValue(elevatorLower,
                 getSensorPos(floor,SensorPlacement.UPPER),

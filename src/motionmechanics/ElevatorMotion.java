@@ -1,10 +1,11 @@
 package motionmechanics;
 
 import common.Direction;
-import simulator.MotionCommand;
+import common.ElevatorMotionApi;
+import common.MotionCommand;
 import simulator.Simulator;
 
-public class ElevatorMotion implements ElevatorMotionApi{
+public class ElevatorMotion implements ElevatorMotionApi {
 
     Simulator simulator;
     public ElevatorMotion(Simulator sim){
