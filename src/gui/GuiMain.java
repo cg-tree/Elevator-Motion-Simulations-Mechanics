@@ -29,7 +29,7 @@ public class GuiMain extends Application {
         clock.add(sim::step);
         clock.start();
         primaryStage.setOnCloseRequest(e-> clock.stop());
-        Scene scene = new Scene(appView, 1200, 900);
+        Scene scene = new Scene(appView, 1200, 650); //original height: 900
         primaryStage.setTitle("Motion Simulation Mechanics");
         primaryStage.setScene(scene);
         primaryStage.show();
