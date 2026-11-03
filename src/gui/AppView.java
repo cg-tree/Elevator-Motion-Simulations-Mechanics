@@ -21,7 +21,7 @@ public class AppView extends BorderPane {
 
     private final ElevatorMotionApi api;
 
-    //private final Plot plot;
+    private final Plot plot;
     
     public AppView(BuildingConfig cfg, Supplier<SimulationState> simulationSource, ElevatorMotionApi api) {
         this.simulationSource=simulationSource;
@@ -35,8 +35,10 @@ public class AppView extends BorderPane {
 
         // draw everything
         canvas = new ViewportCanvas(cfg, simulationSource);
+        plot = new Plot(cfg, simulationSource);
         frame.getChildren().add(canvas);
         this.setCenter(frame);
+        this.setLeft(plot);
 
         //readout/manual control
         status.setFont(Theme.FONT_MONO_MD);
@@ -62,7 +64,7 @@ public class AppView extends BorderPane {
     
     public void render(){
         canvas.render();
-        
+        plot.render();
         
         ElevatorState s = elevatorSource.get();
         status.setText(String.format("pos %.3f m   vel %.3f m/s   upper sensor %d   lower sensor %d   aligned %b",
