@@ -30,8 +30,6 @@ public class Plot extends Canvas {
     //[start, maxspeed, stop, last]
     private final SimulationState inflectionPoints[] = new SimulationState[4];
 
-    private boolean wasMoving = false;
-
     public Plot(BuildingConfig cfg, Supplier<SimulationState> simulationSource) {
         super(WIDTH_PX, HEIGHT_PX);
         this.cfg = cfg;
@@ -68,6 +66,21 @@ public class Plot extends Canvas {
 
         //y axis
         gc.strokeLine(20, 0, 20, HEIGHT_PX - 20);
+
+        double h = cfg.floorToFloorHeight();
+
+        //floor marks
+        for (int i = 1; i<= 10; i++) {
+            double floor = (i-1)*h;
+            double sy = worldToSceneY(floor);
+
+            if (sy >= 0 && sy <= HEIGHT_PX - 20) {
+                gc.strokeLine(15, sy, 20 + 6, sy);
+                gc.setFill(Theme.NEUTRAL_400);
+                gc.fillText("f" + i, 20 + 10, sy + 3);
+            }
+        }
+
         gc.save();
         gc.translate(10, (HEIGHT_PX - 20) / 2);
         gc.rotate(-90);
@@ -80,13 +93,17 @@ public class Plot extends Canvas {
     private double pixelsPerMeterX() {
         double maxSpeed = cfg.elevatorMaxSpeed();
         double width = (WIDTH_PX/2.0) - 20.0;
-        return maxSpeed > 0 ? width/maxSpeed : 1.0;
+        if (maxSpeed > 0)
+            return width/maxSpeed;
+        else return 1.0;
     }
 
     private double pixelsPerMeterY() {
         double buildingHeight = cfg.floorToFloorHeight() * NUM_FLOORS;
         double height = HEIGHT_PX - 40.0;
-        return buildingHeight > 0 ? height / buildingHeight : 1.0;
+        if (buildingHeight > 0)
+                return height/buildingHeight;
+        else return 1.0;
     }
 
     /**
