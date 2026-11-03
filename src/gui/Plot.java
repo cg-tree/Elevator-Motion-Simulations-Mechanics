@@ -4,7 +4,6 @@ import java.util.function.Supplier;
 import common.BuildingConfig;
 import javafx.scene.canvas.Canvas;
 import javafx.scene.canvas.GraphicsContext;
-import javafx.scene.paint.Color;
 import javafx.scene.text.TextAlignment;
 import simulator.ElevatorState;
 import simulator.MotionCommand;
@@ -51,8 +50,13 @@ public class Plot extends Canvas {
     private void resetPlot(GraphicsContext gc) {
         gc.clearRect(0, 0, WIDTH_PX, HEIGHT_PX);
 
-        gc.setFill(Theme.NEUTRAL_900);
-        gc.fillRect(0, 0, WIDTH_PX, HEIGHT_PX);
+        double maxSpeed = cfg.elevatorMaxSpeed();
+        double maxX = worldToSceneX(maxSpeed);
+        double buildingHeight = cfg.floorToFloorHeight() * (NUM_FLOORS-1);
+        double maxY = worldToSceneY(buildingHeight);
+
+        gc.setFill(Theme.NEUTRAL_800);
+        gc.fillRect(20, 75, maxX-20, (HEIGHT_PX-20)-maxY);
 
         gc.setStroke(Theme.NEUTRAL_500);
         gc.setLineWidth(1);
@@ -60,12 +64,12 @@ public class Plot extends Canvas {
         gc.setFill(Theme.PRIMARY_TEXT_COLOR);
 
         //x axis
-        gc.strokeLine(20, HEIGHT_PX - 20, WIDTH_PX, HEIGHT_PX - 20);
+        gc.strokeLine(20, HEIGHT_PX - 20, maxX, HEIGHT_PX - 20);
         gc.setTextAlign(TextAlignment.CENTER);
         gc.fillText("speed (m/s)", WIDTH_PX / 2, HEIGHT_PX - 10);
 
         //y axis
-        gc.strokeLine(20, 0, 20, HEIGHT_PX - 20);
+        gc.strokeLine(20, HEIGHT_PX - 20, 20, maxY);
 
         double h = cfg.floorToFloorHeight();
 
@@ -93,17 +97,13 @@ public class Plot extends Canvas {
     private double pixelsPerMeterX() {
         double maxSpeed = cfg.elevatorMaxSpeed();
         double width = (WIDTH_PX/2.0) - 20.0;
-        if (maxSpeed > 0)
-            return width/maxSpeed;
-        else return 1.0;
+        return width/maxSpeed;
     }
 
     private double pixelsPerMeterY() {
         double buildingHeight = cfg.floorToFloorHeight() * NUM_FLOORS;
         double height = HEIGHT_PX - 40.0;
-        if (buildingHeight > 0)
-                return height/buildingHeight;
-        else return 1.0;
+        return height/buildingHeight;
     }
 
     /**
@@ -172,7 +172,7 @@ public class Plot extends Canvas {
     private void drawInflectionPointPlot(GraphicsContext gc) {
         gc.save();
         gc.setStroke(Theme.GREEN_400);
-        gc.setLineWidth(3);
+        gc.setLineWidth(2);
 
         double x = worldToSceneX(inflectionPoints[0].elevatorState().velocity());
         double y = worldToSceneY(inflectionPoints[0].elevatorState().pos());
