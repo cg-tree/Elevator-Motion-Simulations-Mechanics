@@ -7,6 +7,7 @@ public record BuildingConfig(double floorToFloorHeight,
                              double upperSensorOffset,
                              double elevatorAcceleration,
                              double nudgeDistance,
-                             double sensorTolerance
+                             double sensorTolerance,
+                             double collisionOffset
 ) {
 }

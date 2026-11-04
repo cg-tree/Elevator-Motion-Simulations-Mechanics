@@ -16,7 +16,7 @@ public class Simulator implements SimulatorApi{
     private BuildingConfig buildingConfig = BuildingConfigFactory.getBuildingConfig();
     private MotionCommand motionCommand = MotionCommand.STOP;
     private ElevatorState elevatorState = new ElevatorState(0,0);// looks like we are only using current state 
-    private SimulationState simulationState = new SimulationState(elevatorState,motionCommand);
+    private SimulationState simulationState = new SimulationState(elevatorState,motionCommand,carCollided());
 
 
     public int upperFloorSensorTriggered() {
@@ -50,7 +50,7 @@ public class Simulator implements SimulatorApi{
         return 0;
     }
 
-    double maxPos(){
+    private double maxPos(){
         return (numFloors -1) * buildingConfig.floorToFloorHeight();
     }
     private int floorAt(double pos){
@@ -68,23 +68,35 @@ public class Simulator implements SimulatorApi{
         }
         return true;
     }
+    private boolean carCollided(){
+
+        boolean upperCollision = elevatorState.pos()>= maxPos() + buildingConfig.collisionOffset();
+        boolean lowerCollision = elevatorState.pos()<= -1*buildingConfig.collisionOffset();
+        return upperCollision || lowerCollision;
+    }
     @Override
     public void step(double dt, MotionCommand command) {
-        
         ElevatorState nxt = updateElevatorState(elevatorState,dt, command);
         
-        // bound the car to building 
-        if(nxt.pos() < 0){
-            nxt = new ElevatorState(0,0);
-        }else if(nxt.pos() > maxPos()){
-            nxt = new ElevatorState(maxPos(),0);
+        // elevator shaft collision logic
+        // NEVER MOVE AFTER A COLLISION
+        //notice we set position to be slightly beyond the comparison values
+        //because we are using doubles
+        if(nxt.pos() <= -1 *buildingConfig.collisionOffset()){
+            nxt = new ElevatorState(-1*(buildingConfig.collisionOffset()+
+                         buildingConfig.nudgeDistance()),0);
+        }else if(nxt.pos() >= maxPos()+ buildingConfig.collisionOffset()){
+            nxt = new ElevatorState(maxPos()+
+                    buildingConfig.collisionOffset()+
+                    buildingConfig.nudgeDistance(),0);
 
         }
+
         elevatorState = nxt;
         
-        simulationState =  new SimulationState(elevatorState, motionCommand);
+        simulationState =  new SimulationState(elevatorState, motionCommand,carCollided());
         if(command == MotionCommand.NUDGE_UP || command == MotionCommand.NUDGE_DOWN){
-            motionCommand = MotionCommand.STOP; // reset after step
+            this.motionCommand = MotionCommand.STOP; // reset after step
         }
     }
     public void step(double dt){
