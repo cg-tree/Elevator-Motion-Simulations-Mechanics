@@ -6,7 +6,8 @@ public class BuildingConfigFactory {
                                                    double sensorTolerance) {
         return new BuildingConfig(floorToFloorHeight, floorToFloorHeight,
                 floorThickness, 0, floorToFloorHeight - floorThickness,
-                floorToFloorHeight, sensorTolerance / 2, sensorTolerance);
+                floorToFloorHeight, sensorTolerance / 2, sensorTolerance,
+                floorToFloorHeight/2);
     }
 
     public static BuildingConfig getBuildingConfig() {
