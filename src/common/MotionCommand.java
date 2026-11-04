@@ -1,6 +1,6 @@
 package common;
 
-public enum MotionCommand {
+public enum MotionCommand implements BusPayload {
     START_UP,
     START_DOWN,
     STOP,
