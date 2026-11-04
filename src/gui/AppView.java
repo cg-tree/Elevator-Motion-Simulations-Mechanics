@@ -36,9 +36,11 @@ public class AppView extends BorderPane {
         // draw everything
         canvas = new ViewportCanvas(cfg, simulationSource);
         plot = new Plot(cfg, simulationSource);
+        // w h = 600 .7 h scale .5 amount of rotation
         frame.getChildren().add(canvas);
-        this.setCenter(frame);
-        this.setLeft(plot);
+        //Right on top of each other                                  HERE IS WHERE THE CANVAS ARE STACKED UP VIEWPORT COMMENTED OUT FOR TESTING!!!!!
+        //this.setCenter(frame);
+        this.setCenter(plot);
 
         //readout/manual control
         status.setFont(Theme.FONT_MONO_MD);

@@ -51,6 +51,7 @@ public class Simulator implements SimulatorApi{
     double maxPos(){
         return (numFloors -1) * buildingConfig.floorToFloorHeight();
     }
+    //TODO remove impliment crash/ physical mechanism?
     private int floorAt(double pos){
         int f = 1 + (int) Math.floor(pos / buildingConfig.floorToFloorHeight());
         return f;
@@ -71,7 +72,7 @@ public class Simulator implements SimulatorApi{
         
         ElevatorState nxt = updateElevatorState(elevatorState,dt, command);
         
-        // bound the car to building 
+        // TODO change and let it keep going 
         if(nxt.pos() < 0){
             nxt = new ElevatorState(0,0);
         }else if(nxt.pos() > maxPos()){
@@ -82,7 +83,7 @@ public class Simulator implements SimulatorApi{
         
         simulationState =  new SimulationState(elevatorState, motionCommand);
         if(command == MotionCommand.NUDGE_UP || command == MotionCommand.NUDGE_DOWN){
-            motionCommand = MotionCommand.STOP; // reset after step
+            motionCommand = MotionCommand.STOP; // reset after step keep
         }
     }
     public void step(double dt){

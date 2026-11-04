@@ -2,16 +2,22 @@ package gui;
 
 import java.util.function.Supplier;
 import common.BuildingConfig;
+import javafx.geometry.Rectangle2D;
 import javafx.scene.canvas.Canvas;
 import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.text.TextAlignment;
+import javafx.stage.Screen;
 import simulator.ElevatorState;
 import simulator.SimulationState;
 import simulator.Simulator;
 
 public class ViewportCanvas extends Canvas {
-    private static final double WIDTH_PX = 600;
-    private static final double HEIGHT_PX = 600;
+    
+    private static Rectangle2D screenBound = Screen.getPrimary().getVisualBounds();
+    private static final double WIDTH_PX = screenBound.getWidth()/2; //technically could be 4 instances so 4th of screen
+    private static final double HEIGHT_PX = screenBound.getHeight()/2;
+    private double width = HEIGHT_PX / 2;
+    private double height = width + (width / 3);
     private final Supplier<ElevatorState> elevator;
     private final Supplier<SimulationState> simulationState;
 
@@ -34,15 +40,26 @@ public class ViewportCanvas extends Canvas {
 
         carBottomWorldY = elevator.get().pos();
         GraphicsContext gc = getGraphicsContext2D();
+        gc.save();
+
+        double hsc = 0.7;
+        double sh = -0.5;
+        double seamx = WIDTH_PX/2; // middle of window
+        double seamy = HEIGHT_PX/2;
+        gc.transform(new javafx.scene.transform.Affine(hsc,0, seamx - ((width) * hsc),
+                                                       sh,1, seamy - ( height * sh)
+        ));
+
         gc.setFill(Theme.NEUTRAL_800);
-        gc.fillRect(0,0,getWidth(),getHeight()); 
+        //gc.fillRect(0,0,WIDTH_PX,HEIGHT_PX); 
 
 
-        drawFloors(gc);
-        drawCar(gc);
+        drawFloors(gc,width,height);
+        drawCar(gc,width,height);
+        gc.restore();
     }
 
-    private void drawFloors(GraphicsContext gc){
+    private void drawFloors(GraphicsContext gc,double width, double height){
         double h = cfg.floorToFloorHeight();
         double sensLength= 20;
 
@@ -55,7 +72,7 @@ public class ViewportCanvas extends Canvas {
 
             gc.setStroke(Theme.NEUTRAL_500);
             gc.setLineWidth(2);
-            gc.strokeLine(0, sy, getWidth(), sy);
+            gc.strokeLine(0, sy, width, sy);
             gc.setFill(Theme.NEUTRAL_400);
             gc.fillText("FLOOR " + i, 8, sy-6);
 
@@ -71,7 +88,7 @@ public class ViewportCanvas extends Canvas {
         }
     }
 
-    private void drawCar(GraphicsContext gc) {
+    private void drawCar(GraphicsContext gc, double width, double height) {
         double ppm = pixelsPerMeter();
         double x = worldToSceneX(dims.sceneLeftToCarLeft());
         double y = worldToSceneY(carBottomWorldY+dims.carHeight());
