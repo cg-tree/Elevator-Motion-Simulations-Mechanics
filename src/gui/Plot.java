@@ -19,11 +19,14 @@ import static java.lang.Math.abs;
 public class Plot extends Canvas {
 
     private static Rectangle2D screenBound = Screen.getPrimary().getVisualBounds();
-    private static final double WIDTH_PX = screenBound.getWidth()/2; //not sure about the sizes -> technically could be 4 instances so 4th of screen
-    private static final double HEIGHT_PX = screenBound.getHeight()/2;
+    private static final double WIDTH_PX = screenBound.getWidth()/1.5; //not sure about the sizes -> technically could be 4 instances so 4th of screen ?
+    private static final double HEIGHT_PX = screenBound.getHeight()/1.5;
+    
+    private static final double zoom = 1.5;
     private double width = HEIGHT_PX / 2;
-    private double height = width + (width / 3);
+    private double height = (width + width / 3) * zoom;
     private static final double NUM_FLOORS = 10;
+    
 
     private final BuildingConfig cfg;
     private final Supplier<ElevatorState> elevatorSource;
@@ -55,9 +58,11 @@ public class Plot extends Canvas {
         double sh = 0.5;
         double seamx = WIDTH_PX/2; // middle of window
         double seamy = HEIGHT_PX/2;
+        //true size after shear?
+        
         // 3D VIEW (comment out for flat view)
         gc.transform(new javafx.scene.transform.Affine(hsc,0, seamx - ((width) * hsc),
-                                                       sh,1, seamy - ( height * sh)
+                                                       sh,1, seamy - height/2
         ));
         
         // 2D flat graph UNCOMMENT
@@ -76,8 +81,8 @@ public class Plot extends Canvas {
 
         
         double startx = width  * 0.15;
-        double starty = height * 0.10;
-        double bottomY= height * 0.85;
+        double starty = height * 0;
+        double bottomY= height * 0.9;
 
         
 
@@ -235,14 +240,14 @@ public class Plot extends Canvas {
     */
 
     public double worldToSceneY(double worldY,double graphHeight) {
-        double starty = graphHeight * 0.10;
-        double bottomy = graphHeight * 0.85;
-        double usable = bottomy -starty;
-
-        double buildingHeight = cfg.floorToFloorHeight() * NUM_FLOORS;
-        double pixelsPerMeterY = usable/buildingHeight;
+        double top = graphHeight * 0;
+        double bottomy = graphHeight * 0.9;
         
-        return bottomy - (worldY * pixelsPerMeterY);
+        double buildingHeight = cfg.floorToFloorHeight() * (NUM_FLOORS - 1 );
+
+        double pixelsPerMeterY = worldY/buildingHeight;
+        
+        return bottomy- pixelsPerMeterY * (bottomy - top);
     }
 
     public double worldToSceneX(double worldX,double graphWidth) {

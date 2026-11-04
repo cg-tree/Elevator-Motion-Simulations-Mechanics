@@ -14,12 +14,18 @@ import simulator.Simulator;
 public class ViewportCanvas extends Canvas {
     
     private static Rectangle2D screenBound = Screen.getPrimary().getVisualBounds();
-    private static final double WIDTH_PX = screenBound.getWidth()/2; //technically could be 4 instances so 4th of screen
-    private static final double HEIGHT_PX = screenBound.getHeight()/2;
+    private static final double WIDTH_PX = screenBound.getWidth()/1.5; //technically could be 4 instances so 4th of screen
+    private static final double HEIGHT_PX = screenBound.getHeight()/1.5;
     private double width = HEIGHT_PX / 2;
     private double height = width + (width / 3);
     private final Supplier<ElevatorState> elevator;
     private final Supplier<SimulationState> simulationState;
+    private static final double FloorVis = 3;
+    private static final double zoom = 1.5;
+    private double viewWidth = width * zoom;
+    private double viewHeight = height * zoom;
+
+    
 
     private final BuildingConfig cfg;
     private Dimensions dims;
@@ -40,18 +46,23 @@ public class ViewportCanvas extends Canvas {
 
         carBottomWorldY = elevator.get().pos();
         GraphicsContext gc = getGraphicsContext2D();
+        gc.clearRect(0,0,WIDTH_PX,HEIGHT_PX); 
         gc.save();
 
         double hsc = 0.7;
-        double sh = -0.5;
-        double seamx = WIDTH_PX/2; // middle of window
+        double sh = 0.5;// flip along y axis -> reverse x 
+        // middle of window
+        double seamx = WIDTH_PX/2; 
         double seamy = HEIGHT_PX/2;
-        gc.transform(new javafx.scene.transform.Affine(hsc,0, seamx - ((width) * hsc),
-                                                       sh,1, seamy - ( height * sh)
+        // 3D VIEW (comment out for flat view)
+        gc.transform(new javafx.scene.transform.Affine(hsc,0, seamx,
+                                                       -sh,1, seamy - sh * (width - height) -(viewHeight - height)/2
         ));
-
-        gc.setFill(Theme.NEUTRAL_800);
-        //gc.fillRect(0,0,WIDTH_PX,HEIGHT_PX); 
+        
+        // 2D flat graph UNCOMMENT
+        // gc.transform(new javafx.scene.transform.Affine(1,0, seamx - ((width) * hsc),
+        //                                               0,1, seamy - ( height * sh)
+        //));
 
 
         drawFloors(gc,width,height);
@@ -61,14 +72,16 @@ public class ViewportCanvas extends Canvas {
 
     private void drawFloors(GraphicsContext gc,double width, double height){
         double h = cfg.floorToFloorHeight();
+        // not huge deal if left hardcoded
         double sensLength= 20;
 
         gc.setFont(Theme.FONT_MONO_SM);
         gc.setTextAlign(TextAlignment.LEFT);
         
+        // looping through the floors - can we check for sensor activation here and set color accordingly
         for(int i =1; i<= Simulator.numFloors; i ++){
             double floorWorldY = ( i - 1) * h;
-            double sy = worldToSceneY(floorWorldY);
+            double sy = worldToSceneY(floorWorldY,height);
 
             gc.setStroke(Theme.NEUTRAL_500);
             gc.setLineWidth(2);
@@ -77,25 +90,32 @@ public class ViewportCanvas extends Canvas {
             gc.fillText("FLOOR " + i, 8, sy-6);
 
             // sensor little things on the shaft
+            
             gc.setStroke(Theme.YELLOW_500);
             gc.setLineWidth(3);
             for(double offset : new double []{cfg.lowerSensorOffset(), cfg.upperSensorOffset()}){
-                double y = worldToSceneY(floorWorldY + offset);
-                gc.strokeLine(0,y,sensLength,y);
-                gc.strokeLine(getWidth() - sensLength, y ,getWidth(), y);
+                double y = worldToSceneY(floorWorldY + offset,width);
+                gc.strokeLine(0,y, sensLength ,y);
+                gc.strokeLine(width - sensLength, y , width, y);
 
             }
         }
     }
 
     private void drawCar(GraphicsContext gc, double width, double height) {
+        
+        
+        
+        
+        
+        
         double ppm = pixelsPerMeter();
-        double x = worldToSceneX(dims.sceneLeftToCarLeft());
-        double y = worldToSceneY(carBottomWorldY+dims.carHeight());
+        double x = worldToSceneX(dims.sceneLeftToCarLeft(),width);
+        double y = worldToSceneY(carBottomWorldY+dims.carHeight(),height);
         double w = dims.carWidth() * ppm;
         double hgt = dims.carHeight() * ppm;
 
-        //gc.save();
+        //this is the problem area
         gc.setFill(Theme.NEUTRAL_700);
         gc.fillRect(x, y, w, hgt);
         gc.setStroke(Theme.GREEN_600);
@@ -111,28 +131,32 @@ public class ViewportCanvas extends Canvas {
         gc.setStroke(Theme.RED_400);
         gc.setLineWidth(3);
         for (double offset : new double[]{cfg.lowerSensorOffset(), cfg.upperSensorOffset()}) {
-            double sy = worldToSceneY(carBottomWorldY + offset);
+            double sy = worldToSceneY(carBottomWorldY + offset,height);
             gc.strokeLine(x, sy, x + w, sy);
         }
     }
 
+    
+    
+    
+    
     private double pixelsPerMeter() {
-        return Math.min(
-                this.getWidth() / dims.viewportWidth(),
-                this.getHeight() / dims.viewportHeight()
-        );
+        double useable = viewHeight * 0.75;
+        double buildingHeight = cfg.floorToFloorHeight() * FloorVis;
+        return useable/buildingHeight;
     }
 
-    public double worldToSceneY(double worldY) {
+    public double worldToSceneY(double worldY, double useableHeight) {
         return (viewportTopWorldY() - worldY) * pixelsPerMeter();
     }
 
-    public double worldToSceneX(double worldX) {
+    public double worldToSceneX(double worldX, double useableWidth) {
         return worldX * pixelsPerMeter();
     }
 
     public double viewportTopWorldY() {
-        return carBottomWorldY + dims.carHeight() + dims.carTopToSceneTop();
+        double visibleMeter = viewHeight / pixelsPerMeter();
+        return carBottomWorldY + dims.carHeight()/ 2 + visibleMeter /2;
     }
 
 

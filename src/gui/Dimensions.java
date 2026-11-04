@@ -13,11 +13,11 @@ public class Dimensions {
     }
 
     public double carHeight() {
-        return 0.7 * cfg.floorToFloorHeight();
+        return 0.5 * cfg.floorToFloorHeight();
     }
 
     public double carWidth() {
-        return 0.5 * cfg.floorToFloorHeight();
+        return 0.3 * cfg.floorToFloorHeight();
     }
 
     public double carTopToSceneTop() {
