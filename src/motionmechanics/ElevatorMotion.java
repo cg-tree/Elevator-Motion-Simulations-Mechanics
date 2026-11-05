@@ -3,6 +3,7 @@ package motionmechanics;
 import common.Direction;
 import common.ElevatorMotionApi;
 import common.MotionCommand;
+import common.SensorPlacement;
 import simulator.Simulator;
 
 public class ElevatorMotion implements ElevatorMotionApi {
@@ -34,12 +35,12 @@ public class ElevatorMotion implements ElevatorMotionApi {
 
     @Override
     public int upperFloorSensorTriggered() {
-        return simulator.upperFloorSensorTriggered();
+        return simulator.sensorTriggered(SensorPlacement.UPPER);
     }
 
     @Override
     public int lowerFloorSensorTriggered() {
-        return simulator.lowerFloorSensorTriggered();
+        return simulator.sensorTriggered(SensorPlacement.LOWER);
     }
 
     @Override

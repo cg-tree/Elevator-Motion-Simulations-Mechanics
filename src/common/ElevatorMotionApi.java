@@ -5,7 +5,7 @@ public interface ElevatorMotionApi {
     void start(Direction direction);
     void stop();
     void nudge(Direction direction);
-    int upperFloorSensorTriggered(); //returns floor number or 0 if none
-    int lowerFloorSensorTriggered(); //returns floor number or 0 if none
+    int upperFloorSensorTriggered(); // returns the floor of the upper shaft sensor trigger, or 0 if none
+    int lowerFloorSensorTriggered(); // returns the floor of the lower shaft sensor trigger, or 0 if none
     boolean isAligned(); //true if (upperFloorSensorTriggered == lowerFloorSensorTriggered) and neither is 0
 }
