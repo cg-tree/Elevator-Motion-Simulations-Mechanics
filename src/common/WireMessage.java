@@ -5,6 +5,7 @@ package common;
  * @param id
  * @param topic
  * @param subtopic
+ * @param body 8 byte integer encoded contents.
  */
-public record WireMessage(int id, int topic, int subtopic) {
+public record WireMessage(int id, int topic, int subtopic, long body) {
 }

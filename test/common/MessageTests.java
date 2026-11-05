@@ -1,6 +1,7 @@
 package common;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import org.junit.jupiter.api.Test;
 
@@ -48,14 +49,16 @@ class MessageTests {
         }
     }
 
+    /// Checks that bodies are unique within a topic.
     @Test
-    void allTopicsAreUnique() {
+    void allTopicBodyPairsAreUnique() {
         List<BusPayload> payloads = allPayloads();
 
-        var topics = payloads.stream()
-                .map(p -> new Message(SENDER_ID, ELEVATOR_NUMBER, p).encode().topic())
+        var encodings = payloads.stream()
+                .map(p -> new Message(SENDER_ID, ELEVATOR_NUMBER, p).encode())
+                .map(w -> List.of(w.topic(), w.body()))
                 .collect(Collectors.toSet());
 
-        assertEquals(payloads.size(), topics.size(), "duplicate topic");
+        assertEquals(payloads.size(), encodings.size(), "two payloads share a (topic, body) encoding");
     }
 }

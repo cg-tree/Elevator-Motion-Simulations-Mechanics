@@ -16,9 +16,9 @@ package common;
  */
 public record Message(int senderId, int elevatorNumber, BusPayload payload) {
     public WireMessage encode() {
-        return new WireMessage(senderId, Topic.encode(payload), elevatorNumber);
+        return new WireMessage(senderId, payload.topic().encode(), elevatorNumber, payload().body());
     }
     public static Message decode(WireMessage msg) {
-        return new Message(msg.id(), msg.subtopic(), Topic.decode(msg.topic()));
+        return new Message(msg.id(), msg.subtopic(), BusPayload.decode(msg.topic(), msg.body()));
     }
 }
