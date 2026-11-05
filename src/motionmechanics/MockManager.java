@@ -1,7 +1,11 @@
 package motionmechanics;
 
+import common.BusPayload;
 import common.Direction;
 import common.ElevatorMotionApi;
+import common.Message;
+import common.MotionCommand;
+import common.SoftwareBusApi;
 import common.Tickable;
 
 import java.util.Random;
@@ -10,16 +14,28 @@ import java.util.Random;
  * This class acts like a Manager would to demonstrate and test the project.
  */
 public class MockManager implements Tickable {
+    
     private final Random rng = new Random();
-    private final ElevatorMotionApi api;
+    private final SoftwareBusApi bus;
+    private final int id;
+    private final int elevatorNum;// 1-4
+
+    //private final ElevatorMotionApi api;
     private int currentFloor = 1;
     private double t = 0;
     private Action nextAction = null;
     private Double nextActionAt = null;
     private Integer destinationFloor = null;
 
-    public MockManager(ElevatorMotionApi api) {
-        this.api = api;
+    public MockManager(SoftwareBusApi bus, int elevatorNum) {
+        this.bus = bus;
+        this.elevatorNum = elevatorNum;
+        this.id = bus.register();
+        bus.subscribe(id,BusPayload.Topic.CAR_DETECTION.encode(), elevatorNum);
+    }
+
+    private void send(MotionCommand cmd){
+        bus.publish(id, new Message(id,elevatorNum,cmd));
     }
 
     @Override
@@ -36,7 +52,7 @@ public class MockManager implements Tickable {
         }
         switch (nextAction) {
             case STOP -> {
-                api.stop();
+                send(MotionCommand.STOP);
                 nextAction = Action.WAIT;
                 nextActionAt = t + 1;
             }
@@ -77,7 +93,12 @@ public class MockManager implements Tickable {
             return;
         }
 
-        api.start(dir);
+        if(dir == Direction.UP){
+            send(MotionCommand.START_UP);
+
+        }else if(dir == Direction.DOWN){
+            send(MotionCommand.START_DOWN);
+        }
         nextAction = Action.STOP;
         nextActionAt = t + nFloors;
     }
