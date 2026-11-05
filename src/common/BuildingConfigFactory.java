@@ -7,7 +7,7 @@ public class BuildingConfigFactory {
         return new BuildingConfig(floorToFloorHeight, floorToFloorHeight,
                 floorThickness, 0, floorToFloorHeight - floorThickness,
                 floorToFloorHeight, sensorTolerance / 2, sensorTolerance,
-                floorToFloorHeight/2);
+                0.1);
     }
 
     public static BuildingConfig getBuildingConfig() {

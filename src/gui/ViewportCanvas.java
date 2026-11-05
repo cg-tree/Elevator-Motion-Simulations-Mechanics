@@ -97,6 +97,17 @@ public class ViewportCanvas extends Canvas {
             double sy = worldToSceneY(carBottomWorldY + offset);
             gc.strokeLine(x, sy, x + w, sy);
         }
+
+        if (simulationState.get().carCollided()) {
+            // Collision: a red X across the car and a text label.
+            gc.setStroke(Theme.RED_400);
+            gc.setLineWidth(3);
+            gc.strokeLine(x,y, x + w, y + hgt);
+            gc.strokeLine(x + w, y, x, y + hgt);
+            gc.setFill(Theme.RED_400);
+            gc.setTextAlign(TextAlignment.CENTER);
+            gc.fillText("COLLISION!", x + w / 2, y + 14);
+        }
     }
 
     private double pixelsPerMeter() {
