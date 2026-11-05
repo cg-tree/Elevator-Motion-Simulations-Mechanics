@@ -16,7 +16,7 @@ public class ViewportCanvas extends Canvas {
     private static Rectangle2D screenBound = Screen.getPrimary().getVisualBounds();
     private static final double WIDTH_PX = screenBound.getWidth()/2; //technically could be 4 instances so 4th of screen
     private static final double HEIGHT_PX = screenBound.getHeight()/2;
-    private double width = HEIGHT_PX / 2;
+    private double width = HEIGHT_PX;
     private double height = width + (width / 3);
     private final Supplier<ElevatorState> elevator;
     private final Supplier<SimulationState> simulationState;

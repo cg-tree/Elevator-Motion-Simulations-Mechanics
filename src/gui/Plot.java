@@ -23,7 +23,7 @@ public class Plot extends Canvas {
     private static final double HEIGHT_PX = screenBound.getHeight()/2;
     
     private static final double zoom = 1.5;
-    private double width = HEIGHT_PX / 2;
+    private double width = HEIGHT_PX - (HEIGHT_PX/3);
     private double height = (width + width / 3) ;
     private static final double NUM_FLOORS = 10;
     
@@ -82,7 +82,7 @@ public class Plot extends Canvas {
         
         double startx = width  * 0.15;
         double starty = height * 0;
-        double bottomY= height * 0.9;
+        double bottomY= height * 0.95;
 
         
 
