@@ -2,8 +2,10 @@ package gui;
 
 import java.util.function.Supplier;
 import common.BuildingConfig;
+import common.SensorPlacement;
 import javafx.scene.canvas.Canvas;
 import javafx.scene.canvas.GraphicsContext;
+import javafx.scene.paint.Color;
 import javafx.scene.text.TextAlignment;
 import simulator.ElevatorState;
 import simulator.SimulationState;
@@ -12,6 +14,9 @@ import simulator.Simulator;
 public class ViewportCanvas extends Canvas {
     private static final double WIDTH_PX = 600;
     private static final double HEIGHT_PX = 600;
+    private static final Color COLOR_CAR = Theme.NEUTRAL_200;
+    private static final Color COLOR_SENSOR_ACTIVE = Theme.GREEN_500;
+    private static final Color COLOR_SENSOR_INACTIVE = Theme.YELLOW_500;
     private final Supplier<ElevatorState> elevator;
     private final Supplier<SimulationState> simulationState;
 
@@ -60,14 +65,25 @@ public class ViewportCanvas extends Canvas {
             gc.fillText("FLOOR " + i, 8, sy-6);
 
             // sensor little things on the shaft
-            gc.setStroke(Theme.YELLOW_500);
+            SimulationState simState = simulationState.get();
+            boolean upperSensorActive = simState.upperSensorState() == i;
+            boolean lowerSensorActive = simState.lowerSensorState() == i;
             gc.setLineWidth(3);
-            for(double offset : new double []{cfg.lowerSensorOffset(), cfg.upperSensorOffset()}){
+            for (SensorPlacement placement : SensorPlacement.values()) {
+                double offset = placement == SensorPlacement.UPPER ? cfg.upperSensorOffset() : cfg.lowerSensorOffset();
+                boolean sensorActive = placement == SensorPlacement.UPPER ? upperSensorActive : lowerSensorActive;
+                gc.setStroke(sensorActive ? COLOR_SENSOR_ACTIVE : COLOR_SENSOR_INACTIVE);
                 double y = worldToSceneY(floorWorldY + offset);
                 gc.strokeLine(0,y,sensLength,y);
                 gc.strokeLine(getWidth() - sensLength, y ,getWidth(), y);
-
             }
+//            for(double offset : new double []{cfg.lowerSensorOffset(), cfg.upperSensorOffset()}){
+//                double y = worldToSceneY(floorWorldY + offset);
+//                gc.setStroke(Theme.YELLOW_500);
+//                gc.strokeLine(0,y,sensLength,y);
+//                gc.strokeLine(getWidth() - sensLength, y ,getWidth(), y);
+//
+//            }
         }
     }
 
@@ -81,11 +97,11 @@ public class ViewportCanvas extends Canvas {
         //gc.save();
         gc.setFill(Theme.NEUTRAL_700);
         gc.fillRect(x, y, w, hgt);
-        gc.setStroke(Theme.GREEN_600);
+        gc.setStroke(COLOR_CAR);
         gc.setLineWidth(2);
         gc.strokeRect(x, y, w, hgt);
 
-        gc.setFill(Theme.GREEN_400);
+        gc.setFill(COLOR_CAR);
         gc.setFont(Theme.FONT_MONO_MD);
         gc.setTextAlign(TextAlignment.CENTER);
         gc.fillText("CAR", x + w / 2, y + hgt / 2);

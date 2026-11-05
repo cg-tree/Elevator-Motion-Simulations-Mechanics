@@ -5,6 +5,7 @@ import common.*;
 //import java.util.ArrayList;
 //import java.util.List;
 
+import static java.lang.Math.PI;
 import static java.lang.Math.abs;
 
 public class Simulator implements SimulatorApi{
@@ -13,40 +14,66 @@ public class Simulator implements SimulatorApi{
     public static final int numFloors = 10; // change config in future but numFloors = BuildingConfig.numFloors()
     private BuildingConfig buildingConfig = BuildingConfigFactory.getBuildingConfig();
     private MotionCommand motionCommand = MotionCommand.STOP;
-    private ElevatorState elevatorState = new ElevatorState(0,0);// looks like we are only using current state 
-    private SimulationState simulationState = new SimulationState(elevatorState,motionCommand,carCollided());
+    private ElevatorState elevatorState = new ElevatorState(0,0);// looks like we are only using current state
+    // Assumption: we start perfectly aligned with floor 1.
+    private SimulationState simulationState = new SimulationState(
+            elevatorState,
+            motionCommand,
+            carCollided(),
+            1,
+            1
+    );
 
-
-    public int upperFloorSensorTriggered() {
-        double elevatorPos = getElevatorState().pos();
-        int floor = floorAt(elevatorPos);
-        boolean triggered = false;
-        double elevatorUpper = getElevatorSensorPos(elevatorPos, SensorPlacement.UPPER);
-        double elevatorLower = getElevatorSensorPos(elevatorPos, SensorPlacement.LOWER);
-        triggered = getSensorValue(elevatorLower,
-                getSensorPos(floor,SensorPlacement.UPPER),
-                buildingConfig.sensorTolerance());
-        triggered = triggered || getSensorValue(elevatorUpper,
-                getSensorPos(floor,SensorPlacement.UPPER),
-                buildingConfig.sensorTolerance());
-        if(triggered){ return floor;}
+    /**
+     * Note: there are two ways you could define this, by the shaft sensor that's triggered or by the floor of the car
+     * sensor that's triggered. We use the former, by the shaft sensor.
+     * @param shaftPlacement Which shaft sensor (UPPER or LOWER) to check.
+     * @return The floor whose shaftPlacement sensor is triggered by either car sensor, or 0 if none.
+     */
+    public int sensorTriggered(SensorPlacement shaftPlacement) {
+        double pos = getElevatorState().pos();
+        double tol = buildingConfig.sensorTolerance();
+        for (int f = 1; f <= numFloors; f++) {
+            double shaft = getSensorPos(f, shaftPlacement);
+            for (SensorPlacement carPlacement : SensorPlacement.values()) {
+                if (getSensorValue(getElevatorSensorPos(pos, carPlacement), shaft, tol)) {
+                    return f;
+                }
+            }
+        }
         return 0;
     }
-    public int lowerFloorSensorTriggered() {
-        double elevatorPos = getElevatorState().pos();
-        int floor = floorAt(elevatorPos);
-        boolean triggered = false;
-        double elevatorUpper = getElevatorSensorPos(elevatorPos,SensorPlacement.UPPER);
-        double elevatorLower = getElevatorSensorPos(elevatorPos, SensorPlacement.LOWER);
-        triggered = getSensorValue(elevatorLower,
-                getSensorPos(floor,SensorPlacement.LOWER),
-                buildingConfig.sensorTolerance());
-        triggered = triggered || getSensorValue(elevatorUpper,
-                getSensorPos(floor,SensorPlacement.LOWER),
-                buildingConfig.sensorTolerance());
-        if(triggered){ return floor;}
-        return 0;
-    }
+
+//    public int upperFloorSensorTriggered() {
+//        double elevatorPos = getElevatorState().pos();
+//        int floor = floorAt(elevatorPos);
+//        boolean triggered = false;
+//        double elevatorUpper = getElevatorSensorPos(elevatorPos, SensorPlacement.UPPER);
+//        double elevatorLower = getElevatorSensorPos(elevatorPos, SensorPlacement.LOWER);
+//        triggered = getSensorValue(elevatorLower,
+//                getSensorPos(floor,SensorPlacement.UPPER),
+//                buildingConfig.sensorTolerance());
+//        triggered = triggered || getSensorValue(elevatorUpper,
+//                getSensorPos(floor,SensorPlacement.UPPER),
+//                buildingConfig.sensorTolerance());
+//        if(triggered){ return floor;}
+//        return 0;
+//    }
+//    public int lowerFloorSensorTriggered() {
+//        double elevatorPos = getElevatorState().pos();
+//        int floor = floorAt(elevatorPos);
+//        boolean triggered = false;
+//        double elevatorUpper = getElevatorSensorPos(elevatorPos,SensorPlacement.UPPER);
+//        double elevatorLower = getElevatorSensorPos(elevatorPos, SensorPlacement.LOWER);
+//        triggered = getSensorValue(elevatorLower,
+//                getSensorPos(floor,SensorPlacement.LOWER),
+//                buildingConfig.sensorTolerance());
+//        triggered = triggered || getSensorValue(elevatorUpper,
+//                getSensorPos(floor,SensorPlacement.LOWER),
+//                buildingConfig.sensorTolerance());
+//        if(triggered){ return floor;}
+//        return 0;
+//    }
 
     private double maxPos(){
         return (numFloors -1) * buildingConfig.floorToFloorHeight();
@@ -57,8 +84,10 @@ public class Simulator implements SimulatorApi{
     }
 
     public boolean isAligned(){
-        int upper = upperFloorSensorTriggered();
-        int lower = lowerFloorSensorTriggered();
+//        int upper = upperFloorSensorTriggered();
+//        int lower = lowerFloorSensorTriggered();
+        int upper = sensorTriggered(SensorPlacement.UPPER);
+        int lower = sensorTriggered(SensorPlacement.LOWER);
         if(upper==0 || lower == 0){
             return false;}
         else if (upper != lower) {
@@ -92,7 +121,12 @@ public class Simulator implements SimulatorApi{
 
         elevatorState = nxt;
         
-        simulationState =  new SimulationState(elevatorState, motionCommand,carCollided());
+        simulationState =  new SimulationState(
+                elevatorState,
+                motionCommand,carCollided(),
+                sensorTriggered(SensorPlacement.LOWER),
+                sensorTriggered(SensorPlacement.UPPER)
+        );
         if(command == MotionCommand.NUDGE_UP || command == MotionCommand.NUDGE_DOWN){
             this.motionCommand = MotionCommand.STOP; // reset after step
         }
