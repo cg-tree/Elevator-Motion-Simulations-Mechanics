@@ -14,8 +14,8 @@ import simulator.Simulator;
 public class ViewportCanvas extends Canvas {
     
     private static Rectangle2D screenBound = Screen.getPrimary().getVisualBounds();
-    private static final double WIDTH_PX = screenBound.getWidth()/1.5; //technically could be 4 instances so 4th of screen
-    private static final double HEIGHT_PX = screenBound.getHeight()/1.5;
+    private static final double WIDTH_PX = screenBound.getWidth()/2; //technically could be 4 instances so 4th of screen
+    private static final double HEIGHT_PX = screenBound.getHeight()/2;
     private double width = HEIGHT_PX / 2;
     private double height = width + (width / 3);
     private final Supplier<ElevatorState> elevator;
@@ -55,14 +55,14 @@ public class ViewportCanvas extends Canvas {
         double seamx = WIDTH_PX/2; 
         double seamy = HEIGHT_PX/2;
         // 3D VIEW (comment out for flat view)
-        gc.transform(new javafx.scene.transform.Affine(hsc,0, seamx,
-                                                       -sh,1, seamy - sh * (width - height) -(viewHeight - height)/2
-        ));
+        // gc.transform(new javafx.scene.transform.Affine(hsc,0, seamx,
+        //                                                -sh,1, seamy - sh * (width - height) -(viewHeight - height)/2
+        // ));
         
         // 2D flat graph UNCOMMENT
-        // gc.transform(new javafx.scene.transform.Affine(1,0, seamx - ((width) * hsc),
-        //                                               0,1, seamy - ( height * sh)
-        //));
+         gc.transform(new javafx.scene.transform.Affine(hsc,0, seamx ,
+                                                       0,1, seamy - height/2
+        ));
 
 
         drawFloors(gc,width,height);

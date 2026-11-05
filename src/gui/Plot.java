@@ -19,12 +19,12 @@ import static java.lang.Math.abs;
 public class Plot extends Canvas {
 
     private static Rectangle2D screenBound = Screen.getPrimary().getVisualBounds();
-    private static final double WIDTH_PX = screenBound.getWidth()/1.5; //not sure about the sizes -> technically could be 4 instances so 4th of screen ?
-    private static final double HEIGHT_PX = screenBound.getHeight()/1.5;
+    private static final double WIDTH_PX = screenBound.getWidth()/2; //not sure about the sizes -> technically could be 4 instances so 4th of screen ?
+    private static final double HEIGHT_PX = screenBound.getHeight()/2;
     
     private static final double zoom = 1.5;
     private double width = HEIGHT_PX / 2;
-    private double height = (width + width / 3) * zoom;
+    private double height = (width + width / 3) ;
     private static final double NUM_FLOORS = 10;
     
 
@@ -61,14 +61,14 @@ public class Plot extends Canvas {
         //true size after shear?
         
         // 3D VIEW (comment out for flat view)
-        gc.transform(new javafx.scene.transform.Affine(hsc,0, seamx - ((width) * hsc),
-                                                       sh,1, seamy - height/2
-        ));
+        // gc.transform(new javafx.scene.transform.Affine(hsc,0, seamx - ((width) * hsc),
+        //                                                sh,1, seamy - height/2
+        // ));
         
         // 2D flat graph UNCOMMENT
-        // gc.transform(new javafx.scene.transform.Affine(1,0, seamx - ((width) * hsc),
-        //                                               0,1, seamy - ( height * sh)
-        //));
+         gc.transform(new javafx.scene.transform.Affine(hsc,0, seamx - ((width) * hsc),
+                                                       0,1, seamy - height/2
+        ));
 
         resetPlot(gc,width,height);
         drawInflectionPointPlot(gc,width,height);
@@ -124,7 +124,7 @@ public class Plot extends Canvas {
         gc.setFont(Theme.FONT_MONO_SM);
         gc.setFill(Theme.PRIMARY_TEXT_COLOR);
         gc.setTextAlign(TextAlignment.CENTER);
-        gc.fillText("speed (m/s)", width / 2, bottomY +  (height * 0.08));
+        gc.fillText("speed (m/s)", width / 2 - (width/3), bottomY +  (height * 0.08));
         gc.restore();
 
         //y axis label
@@ -134,7 +134,7 @@ public class Plot extends Canvas {
         gc.translate(startx , starty);//(starty + bottomY));
         //gc.rotate(-90);
         gc.setTextAlign(TextAlignment.CENTER);
-        gc.fillText("position (m)",0,0);
+        gc.fillText("position (m)",0,-(height * 0.08));
         gc.restore();
 
     }

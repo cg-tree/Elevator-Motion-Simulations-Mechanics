@@ -10,6 +10,6 @@ public class BuildingConfigFactory {
     }
 
     public static BuildingConfig getBuildingConfig() {
-        return getBuildingConfig(10, 5, 0.01);
+        return getBuildingConfig(10, 2, 0.01);
     }
 }
