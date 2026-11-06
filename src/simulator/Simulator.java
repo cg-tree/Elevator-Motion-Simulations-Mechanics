@@ -13,8 +13,14 @@ public class Simulator implements SimulatorApi{
     public static final int numFloors = 10; // change config in future but numFloors = BuildingConfig.numFloors()
     private BuildingConfig buildingConfig = BuildingConfigFactory.getBuildingConfig();
     private MotionCommand motionCommand = MotionCommand.STOP;
-    private ElevatorState elevatorState = new ElevatorState(0,0);// looks like we are only using current state 
-    private SimulationState simulationState = new SimulationState(elevatorState,motionCommand,carCollided());
+    private ElevatorState elevatorState = new ElevatorState(0,0);
+    private SimulationState simulationState = new SimulationState(elevatorState,
+            motionCommand,
+            carCollided(),
+            upperFloorSensorTriggered(),
+            lowerFloorSensorTriggered(),
+            isAligned(),
+            false);
 
 
     public int upperFloorSensorTriggered() {
@@ -74,6 +80,13 @@ public class Simulator implements SimulatorApi{
     }
     @Override
     public void step(double dt, MotionCommand command) {
+        //Treat Nudge as Stop when car is in motion!
+        if((elevatorState.velocity()!=0.0) &&
+                ((command==MotionCommand.NUDGE_UP)||
+                        (command == MotionCommand.NUDGE_DOWN))){
+            command = MotionCommand.STOP;
+        }
+
         ElevatorState nxt = updateElevatorState(elevatorState,dt, command);
         
         // elevator shaft collision logic
@@ -90,9 +103,37 @@ public class Simulator implements SimulatorApi{
 
         }
 
+        //stopped event
+        boolean stopped = (nxt.velocity()==0.0) &&
+                (elevatorState.velocity()!=0) &&
+                (!simulationState.stopped()); //this should be redundant, included as a failsafe
+
+        //floor sensor events
+        int upper = 0;
+        boolean setUpper = (elevatorState.pos()!=nxt.pos()) &&
+                (simulationState.upperSensor()==0);
+        if(setUpper){upper = upperFloorSensorTriggered();}
+        int lower = 0;
+        boolean setLower = (elevatorState.pos()!=nxt.pos()) &&
+                (simulationState.lowerSensor()==0);
+        if(setLower){lower = lowerFloorSensorTriggered();}
+
+        //aligned event
+        boolean aligned = isAligned() && (!getSimulationState().aligned());
+
+
         elevatorState = nxt;
-        
-        simulationState =  new SimulationState(elevatorState, motionCommand,carCollided());
+
+        simulationState =  new SimulationState(elevatorState,
+                motionCommand,
+                carCollided(),//condition
+                upper,//event
+                lower,//event
+                aligned,//event
+                stopped);//event
+
+        //this goes after reporting simstate so that we correctly report when we nudge,
+        // and we don't nudge more than once
         if(command == MotionCommand.NUDGE_UP || command == MotionCommand.NUDGE_DOWN){
             this.motionCommand = MotionCommand.STOP; // reset after step
         }
@@ -134,6 +175,7 @@ public class Simulator implements SimulatorApi{
     }
 
     private ElevatorState updateElevatorState(ElevatorState currentState, double dt, MotionCommand command){
+
         switch (command){
             case STOP -> {return stopElevator(currentState,dt);}
             case START_UP -> {return startElevator(currentState,dt, Direction.UP);}
@@ -147,7 +189,6 @@ public class Simulator implements SimulatorApi{
     private ElevatorState stopElevator(ElevatorState currentState, double dt) {
         double sign =1;
 
-        
         if(currentState.velocity()>0)
             sign = -1;
         double acceleration = sign * buildingConfig.elevatorAcceleration();
