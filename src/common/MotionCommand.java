@@ -7,6 +7,7 @@ public enum MotionCommand implements BusPayload {
     NUDGE_UP(3),
     NUDGE_DOWN(4);
 
+    // TODO: change to int.
     public final long encoding;
     MotionCommand(long encoding) { this.encoding = encoding; }
 

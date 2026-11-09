@@ -1,23 +1,19 @@
 package motionmechanics;
 
-import common.BusPayload;
-import common.Direction;
-import common.ElevatorMotionApi;
-import common.Message;
-import common.MotionCommand;
-import common.SoftwareBusApi;
-import common.Tickable;
+import bus.Message;
+import common.*;
 
 import java.util.Random;
+import java.util.UUID;
 
 /**
- * This class acts like a Manager would to demonstrate and test the project.
+ * This class acts like some controller sending commands to the motion mechanics system.
  */
-public class MockManager implements Tickable {
+public class MockMotionController implements Tickable {
     
     private final Random rng = new Random();
     private final SoftwareBusApi bus;
-    private final int id;
+    private final UUID id;
     private final int elevatorNum;// 1-4
 
     //private final ElevatorMotionApi api;
@@ -27,15 +23,15 @@ public class MockManager implements Tickable {
     private Double nextActionAt = null;
     private Integer destinationFloor = null;
 
-    public MockManager(SoftwareBusApi bus, int elevatorNum) {
+    public MockMotionController(SoftwareBusApi bus, int elevatorNum) {
         this.bus = bus;
         this.elevatorNum = elevatorNum;
         this.id = bus.register();
-        bus.subscribe(id,BusPayload.Topic.CAR_DETECTION.encode(), elevatorNum);
+        bus.subscribe(id, Topic.CAR_DETECTION.encode(), elevatorNum);
     }
 
     private void send(MotionCommand cmd){
-        bus.publish(id, new Message(id,elevatorNum,cmd));
+        bus.publish(id, new Message(cmd.topic().encode(), elevatorNum, (int)cmd.body()));
     }
 
     @Override
