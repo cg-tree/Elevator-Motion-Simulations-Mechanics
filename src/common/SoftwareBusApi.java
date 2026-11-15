@@ -1,9 +1,12 @@
 package common;
 
-public interface SoftwareBusApi {
-        int register();
-        void subscribe(int id, int topic, int subtopic);
-        void publish(int id, Message message);
-        Message get_msg();
+import bus.Message;
 
+import java.util.UUID;
+
+public interface SoftwareBusApi {
+        UUID register();
+        void subscribe(UUID id, int topic, int subtopic);
+        void publish(UUID id, Message message);
+        Message getMsg(UUID id, int topic, int subtopic);
 }

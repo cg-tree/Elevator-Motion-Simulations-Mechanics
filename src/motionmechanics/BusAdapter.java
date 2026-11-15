@@ -1,52 +1,41 @@
 package motionmechanics;
 
-import common.BusPayload;
-import common.Direction;
-import common.ElevatorMotionApi;
-import common.Message;
-import common.MotionCommand;
-import common.SoftwareBusApi;
-import common.Tickable;
+import bus.Message;
+import common.*;
+
+import java.util.UUID;
 
 public class BusAdapter implements Tickable {
     private final SoftwareBusApi bus;
     private final ElevatorMotionApi api;
-    private final int id;
+    private final UUID id;
+    private final int elevatorNum;
 
-    public BusAdapter(SoftwareBusApi bus, ElevatorMotionApi api, int elevatorNum){
+    public BusAdapter(SoftwareBusApi bus, ElevatorMotionApi api, int elevatorNum) {
         this.bus = bus;
         this.api = api;
         this.id = bus.register();
-        bus.subscribe(id,BusPayload.Topic.MOTION_COMMAND.encode(), elevatorNum);
-
+        this.elevatorNum = elevatorNum;
+        bus.subscribe(id, Topic.MOTION_COMMAND.encode(), elevatorNum);
     }
 
-    @Override 
-    public void tick(double dt){
+    @Override
+    public void tick(double dt) {
         Message m;
-        while (( m = bus.get_msg())!= null){
-            // if its a motion command 
-            if(m.payload() instanceof MotionCommand cmd){
-                
-                switch (cmd) {
-                    case START_UP -> api.start(Direction.UP);
-                        
-                    case START_DOWN -> api.start(Direction.DOWN);
+        while ((m = bus.getMsg(id, Topic.MOTION_COMMAND.encode(), elevatorNum)) != null) {
+            MotionCommand cmd = MotionCommand.fromBody(m.body());
+            IO.println("[BusAdapter] MotionCommand received: " + cmd);
+            switch (cmd) {
+                case START_UP -> api.start(Direction.UP);
 
-                    case STOP -> api.stop();
+                case START_DOWN -> api.start(Direction.DOWN);
 
-                    case NUDGE_DOWN -> api.nudge(Direction.DOWN);
+                case STOP -> api.stop();
 
-                    case NUDGE_UP -> api.nudge(Direction.UP);
-                        
-            
-                }
+                case NUDGE_DOWN -> api.nudge(Direction.DOWN);
 
+                case NUDGE_UP -> api.nudge(Direction.UP);
             }
-
         }
-
-
     }
-    
 }
