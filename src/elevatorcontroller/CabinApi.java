@@ -1,12 +1,13 @@
 package elevatorcontroller;
 
-import java.util.List;
+import java.util.function.Consumer;
 
+/**
+ * API exposed by the Cabin virtual device. Used by the Elevator Controller.
+ * The Cabin virtual device manages the motion of the elevator cabin by communicating with the
+ * <code>ElevatorMotion</code> subsystem via the software bus.
+ */
 public interface CabinApi {
-    //**********************************//
-    //************* MOTION *************//
-    //**********************************//
-
     /**
      * Check if the cabin is in motion.
      */
@@ -22,37 +23,13 @@ public interface CabinApi {
      */
     void travelTo(int floor);
 
-    //**********************************//
-    //************* PANEL **************//
-    //**********************************//
+    /**
+     * Just an idea. Register a callback that will be called whenever location changes.
+     */
+    void onLocationChange(Consumer<Integer> callback);
 
     /**
-     * Get a list of all the floors that a passenger has requested travel to.
+     * Just an idea. Register a callback that will be called whenever direction of travel changes.
      */
-    List<Integer> floorRequests();
-
-    /**
-     * Remove a floor from the request list, i.e. when the cabin arrives at that floor.
-     */
-    void removeFloorRequest(int floor);
-
-    /**
-     * Set the state of the fire alarm.
-     */
-    void setFireAlarm(boolean active);
-
-    /**
-     * Set the floor number displayed on the interior cabin panel.
-     */
-    void setFloorDisplay(int floor);
-
-    /**
-     * Check if the overweight sensor is active.
-     */
-    boolean isOverweight();
-
-    /**
-     * Check if the emergency override (e.g. firefighter key) is active.
-     */
-    boolean isEmergencyOverrideActive();
+    void onDirectionChange(Consumer<DisplayApi.DirectionOfTravel> callback);
 }

@@ -1,18 +1,29 @@
 package elevatorcontroller;
 
+/**
+ * A command sent from the Control Center to the Elevator Controller.
+ */
 public sealed interface ElevatorCommand {
-    /**
-     * Directs the Elevator Controller to travel to the indicated floor.
-     */
-    record TravelTo(int floor) implements ElevatorCommand {}
 
     /**
-     * Informs the Elevator Controller that a fire alarm is active.
+     * Direct the elevator to power on.
      */
-    record FireAlarmActive() implements ElevatorCommand {}
+    record PowerOnElevator() implements ElevatorCommand {}
 
     /**
-     * Informs the Elevator Controller that a fire alarm is no longer active.
+     * Direct the elevator to power off.
      */
-    record FireAlarmInactive() implements ElevatorCommand {}
+    record PowerOffElevator() implements ElevatorCommand {}
+
+    /**
+     * Directs the Elevator Controller to travel to the indicated floor without opening the doors.
+     */
+    record GoTo(int floor) implements ElevatorCommand {}
+
+    /**
+     * Directs the Elevator Controller to travel to the indicated floor and open the doors on arrival.
+     */
+    record Service(int floor) implements ElevatorCommand {}
+
+
 }
