@@ -31,8 +31,7 @@ public interface DoorApi {
     void openDoor();
 
     /**
-     * Try to close to the door. Closing may fail if an overweight sensor is triggered any time before closing
-     * completes.
+     * Try to close the door. Closing may fail if an overweight sensor is triggered any time before closing completes.
      */
     boolean closeDoor();
 }

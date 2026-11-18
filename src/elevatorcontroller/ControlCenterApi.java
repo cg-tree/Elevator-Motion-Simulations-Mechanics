@@ -6,7 +6,7 @@ import java.util.Optional;
 
 /**
  * API exposed by the Control Center virtual device. Used by the Elevator Controller.
- * The Control Center virtual devices sends and receives messages from the Control Center via the software bus.
+ * The Control Center virtual device sends and receives messages from the Control Center via the software bus.
  */
 public interface ControlCenterApi {
     /**
@@ -19,7 +19,7 @@ public interface ControlCenterApi {
     void notifyArrival(int floor, boolean stopped, Direction directionOfTravel);
 
     /**
-     * Consume one command sent from the Command Center if it is available. Removes the command from the message queue.
+     * Consume one command sent from the Control Center if it is available. Removes the command from the message queue.
      * Returns an empty optional if no commands are enqueued.
      */
     Optional<ElevatorCommand> receiveCommand();

@@ -24,12 +24,19 @@ public interface CabinApi {
     void travelTo(int floor);
 
     /**
-     * Just an idea. Register a callback that will be called whenever location changes.
+     * Register a callback that will be called whenever location changes.
      */
     void onLocationChange(Consumer<Integer> callback);
 
     /**
-     * Just an idea. Register a callback that will be called whenever direction of travel changes.
+     * Register a callback that will be called whenever the cabin arrives at a floor and opens the cabin
+     * doors.
+     */
+    void onService(Consumer<Integer> callback);
+
+    /**
+     * Register a callback that will be called whenever direction of travel changes.
      */
     void onDirectionChange(Consumer<DisplayApi.DirectionOfTravel> callback);
+
 }
