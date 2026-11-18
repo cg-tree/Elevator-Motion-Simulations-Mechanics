@@ -33,7 +33,7 @@ Direct the elevator door to open.
 
 ### `ElevatorController.ArrivalBeep(int floor)`
 Notify the floor panel that an elevator cabin has arrived and an arrival beep should be played.
-- The floor panel could instead listen for an `ElevatorController.NotifyArrival` message, but Roman wanted us to send
+- The floor panel could instead listen for an `ElevatorController.Arrival` message, but Roman wanted us to send
 this message.
 
 ### `ElevatorController.OverweightBuzzerChange(boolean isOverweight)`
