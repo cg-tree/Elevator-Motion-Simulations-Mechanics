@@ -15,7 +15,8 @@ void main() throws IOException {
         new Router(7150);
         bus = new SoftwareBusWrapper();
     new MotionManager(bus, 1);
-    MockMotionController manager = new MockMotionController(bus, 1);
+
+    MockMotionController manager = new MockMotionController(new SoftwareBusWrapper(), 1);
     while (true){manager.tick(0.01);}
 
 }
