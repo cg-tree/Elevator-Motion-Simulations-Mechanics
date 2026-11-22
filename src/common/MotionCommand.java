@@ -1,6 +1,6 @@
 package common;
 
-public enum MotionCommand implements BusPayload {
+public enum MotionCommand {
     START_UP(0),
     START_DOWN(1),
     STOP(2),
@@ -11,12 +11,10 @@ public enum MotionCommand implements BusPayload {
     public final long encoding;
     MotionCommand(long encoding) { this.encoding = encoding; }
 
-    @Override
     public Topic topic() {
         return Topic.MOTION_COMMAND;
     }
 
-    @Override
     public long body() {
         return encoding;
     }

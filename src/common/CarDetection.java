@@ -2,7 +2,7 @@ package common;
 
 import java.util.Objects;
 
-public record CarDetection(SensorPlacement sensor, int floorNumber) implements BusPayload {
+public record CarDetection(SensorPlacement sensor, int floorNumber) {
 
     public CarDetection {
         Objects.requireNonNull(sensor, "sensor");
@@ -10,12 +10,10 @@ public record CarDetection(SensorPlacement sensor, int floorNumber) implements B
             throw new IllegalArgumentException("floorNumber must be >= 1, received " + floorNumber);
     }
 
-    @Override
     public Topic topic() {
         return Topic.CAR_DETECTION;
     }
 
-    @Override
     public long body() {
         return 2L * floorNumber + (sensor == SensorPlacement.UPPER ? 1 : 0);
     }
