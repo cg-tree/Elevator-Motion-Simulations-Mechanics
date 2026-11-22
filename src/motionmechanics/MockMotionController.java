@@ -1,10 +1,15 @@
 package motionmechanics;
 
 import bus.Message;
+import bus.SoftwareBusWrapper;
 import common.*;
 
 import java.util.Random;
 import java.util.UUID;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicLong;
 
 /**
  * This class acts like some controller sending commands to the motion mechanics system.
@@ -22,6 +27,28 @@ public class MockMotionController implements Tickable {
     private Action nextAction = null;
     private Double nextActionAt = null;
     private Integer destinationFloor = null;
+
+    /**
+     * Runs a mock controller as its own process, driving elevator 1 over the software bus.
+     */
+    static void main() {
+        SoftwareBusApi bus = new SoftwareBusWrapper();
+        MockMotionController mockMotion = new MockMotionController(bus, 1);
+
+        // We don't want the timer to shut down when we hit the end of main(), so don't wrap
+        // in a try-with-resource.
+        //noinspection resource
+        ScheduledExecutorService timer = Executors.newSingleThreadScheduledExecutor();
+        AtomicLong last = new AtomicLong(System.nanoTime());
+        timer.scheduleAtFixedRate(() -> {
+            try {
+                long now = System.nanoTime();
+                mockMotion.tick((now - last.getAndSet(now)) / 1e9);
+            } catch (Throwable e) {
+                e.printStackTrace();
+            }
+        }, 0, 16, TimeUnit.MILLISECONDS);
+    }
 
     public MockMotionController(SoftwareBusApi bus, int elevatorNum) {
         this.bus = bus;
