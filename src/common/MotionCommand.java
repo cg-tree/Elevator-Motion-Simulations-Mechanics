@@ -7,19 +7,18 @@ public enum MotionCommand {
     NUDGE_UP(3),
     NUDGE_DOWN(4);
 
-    // TODO: change to int.
-    public final long encoding;
-    MotionCommand(long encoding) { this.encoding = encoding; }
+    public final int encoding;
+    MotionCommand(int encoding) { this.encoding = encoding; }
 
     public Topic topic() {
         return Topic.MOTION_COMMAND;
     }
 
-    public long body() {
+    public int body() {
         return encoding;
     }
 
-    public static MotionCommand fromBody(long body) {
+    public static MotionCommand fromBody(int body) {
         for (MotionCommand cmd : values()) {
             if (cmd.encoding == body) return cmd;
         }

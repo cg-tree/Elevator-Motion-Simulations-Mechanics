@@ -58,7 +58,7 @@ public class MockMotionController implements Tickable {
     }
 
     private void send(MotionCommand cmd){
-        bus.publish(id, new Message(cmd.topic().encode(), elevatorNum, (int)cmd.body()));
+        bus.publish(id, new Message(cmd.topic().encode(), elevatorNum, cmd.body()));
     }
 
     @Override
