@@ -5,8 +5,6 @@ import common.*;
 import static java.lang.Math.abs;
 
 public class Simulator implements SimulatorApi{
-
-    
     public static final int numFloors = 10; // change config in future but numFloors = BuildingConfig.numFloors()
     private final BuildingConfig buildingConfig;
     private MotionCommand motionCommand = MotionCommand.STOP;
@@ -18,6 +16,11 @@ public class Simulator implements SimulatorApi{
             sensorTriggered(SensorPlacement.LOWER),
             sensorTriggered(SensorPlacement.UPPER)
     );
+    /// Simulated time in ms, updated on every tick. This is used to keep track of alignment events.
+    private int simTime = 0;
+    private AlignmentEvent lastUpperAlignemnt;
+    private AlignmentEvent lastLowerAlignemnt;
+    public record AlignmentEvent(int floor, int timestampMs) {};
 
     public Simulator(BuildingConfig buildingConfig) {
         this.buildingConfig = buildingConfig;
