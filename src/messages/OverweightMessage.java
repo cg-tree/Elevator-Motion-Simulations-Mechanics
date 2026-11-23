@@ -1,8 +1,5 @@
 package messages;
 
-import common.BusMessage;
-import common.Topics;
-
 public record OverweightMessage(boolean isOverweight)implements BusMessage {
 
     public static class Body{
