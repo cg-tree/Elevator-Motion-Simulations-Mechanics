@@ -1,27 +1,24 @@
 package common;
 
-public enum MotionCommand implements BusPayload {
+public enum MotionCommand {
     START_UP(0),
     START_DOWN(1),
     STOP(2),
     NUDGE_UP(3),
     NUDGE_DOWN(4);
 
-    // TODO: change to int.
-    public final long encoding;
-    MotionCommand(long encoding) { this.encoding = encoding; }
+    public final int encoding;
+    MotionCommand(int encoding) { this.encoding = encoding; }
 
-    @Override
     public Topic topic() {
         return Topic.MOTION_COMMAND;
     }
 
-    @Override
-    public long body() {
+    public int body() {
         return encoding;
     }
 
-    public static MotionCommand fromBody(long body) {
+    public static MotionCommand fromBody(int body) {
         for (MotionCommand cmd : values()) {
             if (cmd.encoding == body) return cmd;
         }
