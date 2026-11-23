@@ -1,16 +1,25 @@
 package common;
 
 public class BuildingConfigFactory {
-    public static BuildingConfig getBuildingConfig(double floorToFloorHeight,
-                                                   double floorThickness,
-                                                   double sensorTolerance) {
-        return new BuildingConfig(floorToFloorHeight, floorToFloorHeight,
-                floorThickness, 0, floorToFloorHeight - floorThickness,
-                floorToFloorHeight, sensorTolerance / 2, sensorTolerance,
-                0.1);
+    public static BuildingConfig getDefaultWith(
+            double floorToFloorHeight,
+            double floorThickness,
+            double sensorTolerance
+    ) {
+        return new BuildingConfig(
+                floorToFloorHeight,
+                floorToFloorHeight,
+                floorThickness,
+                0,
+                floorToFloorHeight - floorThickness,
+                floorToFloorHeight,
+                sensorTolerance / 2,
+                sensorTolerance,
+                0.1
+        );
     }
 
-    public static BuildingConfig getBuildingConfig() {
-        return getBuildingConfig(5, 1, 0.01);
+    public static BuildingConfig getDefault() {
+        return getDefaultWith(5, 1, 0.1);
     }
 }

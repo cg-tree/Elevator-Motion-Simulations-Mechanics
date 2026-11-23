@@ -16,17 +16,15 @@ public class GuiMain extends Application {
 
     @Override
     public void start(Stage primaryStage) {
-        BuildingConfig cfg = BuildingConfigFactory.getBuildingConfig();
-        Simulator sim = new Simulator();
+        BuildingConfig cfg = BuildingConfigFactory.getDefault();
+        Simulator sim = new Simulator(cfg);
         ElevatorMotion motion = new ElevatorMotion(sim);
         SoftwareBusApi bus = new SoftwareBusWrapper();
-//        MockManager manager = new MockManager(bus, 1);
         BusAdapter adapter = new BusAdapter(bus, motion, 1);
 
         AppView appView = new AppView(cfg, sim::getSimulationState, motion);
 
         SimClock clock = new SimClock(appView::render);
-//        clock.add(manager); // manager drive car
         clock.add(adapter);
         clock.add(sim::step);
         clock.start();

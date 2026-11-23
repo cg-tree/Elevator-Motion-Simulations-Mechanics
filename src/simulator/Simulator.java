@@ -2,29 +2,31 @@ package simulator;
 
 import common.*;
 
-//import java.util.ArrayList;
-//import java.util.List;
-
-import static java.lang.Math.PI;
 import static java.lang.Math.abs;
 
 public class Simulator implements SimulatorApi{
 
     
     public static final int numFloors = 10; // change config in future but numFloors = BuildingConfig.numFloors()
-    private BuildingConfig buildingConfig = BuildingConfigFactory.getBuildingConfig();
+    private final BuildingConfig buildingConfig;
     private MotionCommand motionCommand = MotionCommand.STOP;
-    private ElevatorState elevatorState = new ElevatorState(0,0);// looks like we are only using current state
-    // Assumption: we start perfectly aligned with floor 1.
+    private ElevatorState elevatorState = new ElevatorState(0,0);
     private SimulationState simulationState = new SimulationState(
             elevatorState,
             motionCommand,
             carCollided(),
-            1,
-            1
+            sensorTriggered(SensorPlacement.LOWER),
+            sensorTriggered(SensorPlacement.UPPER)
     );
 
+    public Simulator(BuildingConfig buildingConfig) {
+        this.buildingConfig = buildingConfig;
+    }
+
     /**
+     * Check if the shaftPlacement sensor on any floor is triggered by either cabin actuator.
+     * I.e. if the UPPER sensor of floor number 7 is triggered, returns 7. If no floor's UPPER sensor is triggered,
+     * returns 0.
      * Note: there are two ways you could define this, by the shaft sensor that's triggered or by the floor of the car
      * sensor that's triggered. We use the former, by the shaft sensor.
      * @param shaftPlacement Which shaft sensor (UPPER or LOWER) to check.
@@ -44,48 +46,11 @@ public class Simulator implements SimulatorApi{
         return 0;
     }
 
-//    public int upperFloorSensorTriggered() {
-//        double elevatorPos = getElevatorState().pos();
-//        int floor = floorAt(elevatorPos);
-//        boolean triggered = false;
-//        double elevatorUpper = getElevatorSensorPos(elevatorPos, SensorPlacement.UPPER);
-//        double elevatorLower = getElevatorSensorPos(elevatorPos, SensorPlacement.LOWER);
-//        triggered = getSensorValue(elevatorLower,
-//                getSensorPos(floor,SensorPlacement.UPPER),
-//                buildingConfig.sensorTolerance());
-//        triggered = triggered || getSensorValue(elevatorUpper,
-//                getSensorPos(floor,SensorPlacement.UPPER),
-//                buildingConfig.sensorTolerance());
-//        if(triggered){ return floor;}
-//        return 0;
-//    }
-//    public int lowerFloorSensorTriggered() {
-//        double elevatorPos = getElevatorState().pos();
-//        int floor = floorAt(elevatorPos);
-//        boolean triggered = false;
-//        double elevatorUpper = getElevatorSensorPos(elevatorPos,SensorPlacement.UPPER);
-//        double elevatorLower = getElevatorSensorPos(elevatorPos, SensorPlacement.LOWER);
-//        triggered = getSensorValue(elevatorLower,
-//                getSensorPos(floor,SensorPlacement.LOWER),
-//                buildingConfig.sensorTolerance());
-//        triggered = triggered || getSensorValue(elevatorUpper,
-//                getSensorPos(floor,SensorPlacement.LOWER),
-//                buildingConfig.sensorTolerance());
-//        if(triggered){ return floor;}
-//        return 0;
-//    }
-
     private double maxPos(){
         return (numFloors -1) * buildingConfig.floorToFloorHeight();
     }
-    private int floorAt(double pos){
-        int f = 1 + (int) Math.floor(pos / buildingConfig.floorToFloorHeight());
-        return f;
-    }
 
     public boolean isAligned(){
-//        int upper = upperFloorSensorTriggered();
-//        int lower = lowerFloorSensorTriggered();
         int upper = sensorTriggered(SensorPlacement.UPPER);
         int lower = sensorTriggered(SensorPlacement.LOWER);
         if(upper==0 || lower == 0){
