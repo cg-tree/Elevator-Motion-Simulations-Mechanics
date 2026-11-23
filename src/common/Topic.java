@@ -1,8 +1,10 @@
 package common;
 
+import messages.Topics;
+
 public enum Topic {
-    MOTION_COMMAND(100),
-    CAR_DETECTION(101);
+    MOTION_COMMAND(Topics.MOTION_COMMAND),
+    CAR_DETECTION(Topics.ALIGNMENT);
 
     private final int encoding;
     Topic(int encoding) { this.encoding = encoding; }

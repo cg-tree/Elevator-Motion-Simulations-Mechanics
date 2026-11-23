@@ -1,11 +1,13 @@
 package common;
 
+import messages.MotionCommandMessage;
+
 public enum MotionCommand {
-    START_UP(0),
-    START_DOWN(1),
-    STOP(2),
-    NUDGE_UP(3),
-    NUDGE_DOWN(4);
+    START_UP(MotionCommandMessage.START_UP.encoding),
+    START_DOWN(MotionCommandMessage.START_DOWN.encoding),
+    STOP(MotionCommandMessage.STOP.encoding),
+    NUDGE_UP(MotionCommandMessage.NUDGE_UP.encoding),
+    NUDGE_DOWN(MotionCommandMessage.NUDGE_DOWN.encoding);
 
     public final int encoding;
     MotionCommand(int encoding) { this.encoding = encoding; }
