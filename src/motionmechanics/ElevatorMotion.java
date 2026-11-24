@@ -1,10 +1,9 @@
 package motionmechanics;
 
-import common.Direction;
-import common.ElevatorMotionApi;
-import common.MotionCommand;
-import common.SensorPlacement;
+import common.*;
 import simulator.Simulator;
+
+import java.util.List;
 
 public class ElevatorMotion implements ElevatorMotionApi {
 
@@ -35,16 +34,21 @@ public class ElevatorMotion implements ElevatorMotionApi {
 
     @Override
     public int upperFloorSensorTriggered() {
-        return simulator.sensorTriggered(SensorPlacement.UPPER);
+        return simulator.getSimulationState().upperSensorState();
     }
 
     @Override
     public int lowerFloorSensorTriggered() {
-        return simulator.sensorTriggered(SensorPlacement.LOWER);
+        return simulator.getSimulationState().lowerSensorState();
     }
 
     @Override
     public boolean isAligned() {
         return simulator.isAligned();
+    }
+
+    @Override
+    public List<AlignmentChange> drainAlignmentChanges() {
+        return simulator.drainAlignmentChanges();
     }
 }

@@ -15,7 +15,7 @@ public class BuildingConfigFactory {
                 floorToFloorHeight,
                 sensorTolerance / 2,
                 sensorTolerance,
-                0.1
+                0.5
         );
     }
 

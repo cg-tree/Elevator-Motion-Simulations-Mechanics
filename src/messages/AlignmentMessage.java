@@ -18,7 +18,7 @@ public record AlignmentMessage(int floor, ActiveSensors sensors) implements BusM
 
     @Override
     public int body() {
-        return -1;
+        return (floor << 2) | sensors.encoding;
     }
 
     @Override

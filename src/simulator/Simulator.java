@@ -1,29 +1,57 @@
 package simulator;
 
 import common.*;
+import simulator.SimulationState.LastActive;
+
+import java.util.ArrayList;
+import java.util.List;
 
 import static java.lang.Math.abs;
 
-public class Simulator implements SimulatorApi{
+public class Simulator {
     public static final int numFloors = 10; // change config in future but numFloors = BuildingConfig.numFloors()
     private final BuildingConfig buildingConfig;
     private MotionCommand motionCommand = MotionCommand.STOP;
     private ElevatorState elevatorState = new ElevatorState(0,0);
-    private SimulationState simulationState = new SimulationState(
-            elevatorState,
-            motionCommand,
-            carCollided(),
-            sensorTriggered(SensorPlacement.LOWER),
-            sensorTriggered(SensorPlacement.UPPER)
-    );
-    /// Simulated time in ms, updated on every tick. This is used to keep track of alignment events.
-    private int simTime = 0;
-    private AlignmentEvent lastUpperAlignemnt;
-    private AlignmentEvent lastLowerAlignemnt;
-    public record AlignmentEvent(int floor, int timestampMs) {};
+    private SimulationState simulationState;
+    /// Simulated time in seconds, advanced on every step. Used to timestamp LastActive records.
+    private double simTime = 0;
+    /// Every change in alignment sensor state since the last time drainAlignmentChanges() was called.
+    private List<AlignmentChange> alignmentChanges = new ArrayList<>();
 
     public Simulator(BuildingConfig buildingConfig) {
         this.buildingConfig = buildingConfig;
+        int lower = sensorTriggered(SensorPlacement.LOWER);
+        int upper = sensorTriggered(SensorPlacement.UPPER);
+        this.simulationState = new SimulationState(
+                elevatorState,
+                motionCommand,
+                carCollided(),
+                lower,
+                upper,
+                simTime,
+                makeLastActive(lower, LastActive.NEVER),
+                makeLastActive(upper, LastActive.NEVER)
+        );
+        // Record the initial alignment state so the bus learns where the car starts.
+        alignmentChanges.add(AlignmentChange.from(lower, upper));
+    }
+
+    /**
+     * Helper that keeps the existing LastActive when a sensor is inactive or creates an updated LastActive.
+     */
+    private LastActive makeLastActive(int floor, LastActive previous) {
+        return floor != 0 ? new LastActive(floor, simTime) : previous;
+    }
+
+    /**
+     * Drains all changes since the last call.
+     * @return All changes since the last call to drainAlignmentChanges().
+     */
+    public List<AlignmentChange> drainAlignmentChanges() {
+        var drained = alignmentChanges;
+        alignmentChanges = new ArrayList<>();
+        return drained;
     }
 
     /**
@@ -35,7 +63,7 @@ public class Simulator implements SimulatorApi{
      * @param shaftPlacement Which shaft sensor (UPPER or LOWER) to check.
      * @return The floor whose shaftPlacement sensor is triggered by either car sensor, or 0 if none.
      */
-    public int sensorTriggered(SensorPlacement shaftPlacement) {
+    private int sensorTriggered(SensorPlacement shaftPlacement) {
         double pos = getElevatorState().pos();
         double tol = buildingConfig.sensorTolerance();
         for (int f = 1; f <= numFloors; f++) {
@@ -54,29 +82,28 @@ public class Simulator implements SimulatorApi{
     }
 
     public boolean isAligned(){
-        int upper = sensorTriggered(SensorPlacement.UPPER);
-        int lower = sensorTriggered(SensorPlacement.LOWER);
-        if(upper==0 || lower == 0){
-            return false;}
-        else if (upper != lower) {
-            return false;
-        }
-        return true;
+        int upper = simulationState.upperSensorState();
+        return upper != 0 && upper == simulationState.lowerSensorState();
     }
-    private boolean carCollided(){
 
+    private boolean carCollided(){
         boolean upperCollision = elevatorState.pos()>= maxPos() + buildingConfig.collisionOffset();
         boolean lowerCollision = elevatorState.pos()<= -1*buildingConfig.collisionOffset();
         return upperCollision || lowerCollision;
     }
-    @Override
+
     public void step(double dt, MotionCommand command) {
-        ElevatorState nxt = updateElevatorState(elevatorState,dt, command);
+        this.motionCommand = command;
+
+        // Advance simulated time;
+        simTime += dt;
+
+        // Update internal state via physics simulation according to the current command.
+        ElevatorState nxt = updateElevatorState(elevatorState, dt, command);
         
-        // elevator shaft collision logic
-        // NEVER MOVE AFTER A COLLISION
-        //notice we set position to be slightly beyond the comparison values
-        //because we are using doubles
+        // Elevator shaft collision logic.
+        // - NEVER MOVE AFTER A COLLISION.
+        // - Notice we set position to be slightly beyond the comparison values because we are using doubles.
         if(nxt.pos() <= -1 *buildingConfig.collisionOffset()){
             nxt = new ElevatorState(-1*(buildingConfig.collisionOffset()+
                          buildingConfig.nudgeDistance()),0);
@@ -84,17 +111,32 @@ public class Simulator implements SimulatorApi{
             nxt = new ElevatorState(maxPos()+
                     buildingConfig.collisionOffset()+
                     buildingConfig.nudgeDistance(),0);
-
         }
 
         elevatorState = nxt;
-        
-        simulationState =  new SimulationState(
+
+        // Snapshot of state available for others to read. Last-active sensors (for drawing) carry forward from the
+        // previous snapshot when a sensor isn't active this step.
+        int lower = sensorTriggered(SensorPlacement.LOWER);
+        int upper = sensorTriggered(SensorPlacement.UPPER);
+        var nextSimState = new SimulationState(
                 elevatorState,
-                motionCommand,carCollided(),
-                sensorTriggered(SensorPlacement.LOWER),
-                sensorTriggered(SensorPlacement.UPPER)
+                motionCommand,
+                carCollided(),
+                lower,
+                upper,
+                simTime,
+                makeLastActive(lower, simulationState.lastLowerActive()),
+                makeLastActive(upper, simulationState.lastUpperActive())
         );
+
+        // Record alignment changes (for the bus).
+        if (simulationState.lowerSensorState() != lower || simulationState.upperSensorState() != upper) {
+            alignmentChanges.add(AlignmentChange.from(lower, upper));
+        }
+
+        simulationState = nextSimState;
+
         if(command == MotionCommand.NUDGE_UP || command == MotionCommand.NUDGE_DOWN){
             this.motionCommand = MotionCommand.STOP; // reset after step
         }
@@ -107,43 +149,36 @@ public class Simulator implements SimulatorApi{
         this.motionCommand = motionCommand;
     }
 
-    @Override
-    public double getSensorPos(int floorNumber, SensorPlacement placement) {
-        double offset = buildingConfig.lowerSensorOffset();
-        if (placement == SensorPlacement.UPPER){
-            offset = buildingConfig.upperSensorOffset();
-        }
-        return (floorNumber-1)* buildingConfig.floorToFloorHeight() + offset;
+    private double sensorOffset(SensorPlacement placement) {
+        return switch (placement) {
+            case UPPER -> buildingConfig.upperSensorOffset();
+            case LOWER -> buildingConfig.lowerSensorOffset();
+        };
+    }
+    private double getSensorPos(int floorNumber, SensorPlacement placement) {
+        return (floorNumber-1)* buildingConfig.floorToFloorHeight() + sensorOffset(placement);
     }
 
-    @Override
-    public double getElevatorSensorPos(double elevatorPos, SensorPlacement placement) {
-        double offset = buildingConfig.lowerSensorOffset();
-        if (placement == SensorPlacement.UPPER){
-            offset = buildingConfig.upperSensorOffset();
-        }
-        return elevatorPos + offset;
+    private double getElevatorSensorPos(double elevatorPos, SensorPlacement placement) {
+        return elevatorPos + sensorOffset(placement);
     }
 
-    @Override
-    public boolean getSensorValue(double pos1, double pos2, double tol) {
+    private boolean getSensorValue(double pos1, double pos2, double tol) {
         return abs(pos1-pos2)<=tol;
     }
 
-    @Override
     public SimulationState getSimulationState() {
         return simulationState;
     }
 
     private ElevatorState updateElevatorState(ElevatorState currentState, double dt, MotionCommand command){
-        switch (command){
-            case STOP -> {return stopElevator(currentState,dt);}
-            case START_UP -> {return startElevator(currentState,dt, Direction.UP);}
-            case START_DOWN -> {return startElevator(currentState,dt, Direction.DOWN);}
-            case NUDGE_UP -> {return nudgeElevator(currentState, Direction.UP);}
-            case NUDGE_DOWN -> {return nudgeElevator(currentState,Direction.DOWN);}
-        }
-        return currentState;//should be unreachable, here to make java happy
+        return switch (command) {
+            case STOP -> stopElevator(currentState,dt);
+            case START_UP -> startElevator(currentState,dt, Direction.UP);
+            case START_DOWN -> startElevator(currentState,dt, Direction.DOWN);
+            case NUDGE_UP -> nudgeElevator(currentState, Direction.UP);
+            case NUDGE_DOWN -> nudgeElevator(currentState,Direction.DOWN);
+        };
     }
 
     private ElevatorState stopElevator(ElevatorState currentState, double dt) {
@@ -201,7 +236,7 @@ public class Simulator implements SimulatorApi{
         return new ElevatorState(pos,0);
     }
 
-    public ElevatorState getElevatorState(){
+    private ElevatorState getElevatorState(){
         return elevatorState;
     }
 

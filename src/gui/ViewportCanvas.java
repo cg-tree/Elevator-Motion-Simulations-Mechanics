@@ -12,7 +12,11 @@ import simulator.SimulationState;
 import simulator.Simulator;
 
 public class ViewportCanvas extends Canvas {
+    /// The length of time after a sensor alignment where we continue to display. This makes it so alignment events are
+    /// visible even when the cabin is in motion and passes the sensor in less than one 16.7ms frame.
+    private static final double SENSOR_HOLD_SEC = 0.150; // 150 ms
     private static final double WIDTH_PX = 600;
+
     private static final double HEIGHT_PX = 600;
     private static final Color COLOR_CAR = Theme.NEUTRAL_200;
     private static final Color COLOR_SENSOR_ACTIVE = Theme.GREEN_500;
@@ -22,7 +26,6 @@ public class ViewportCanvas extends Canvas {
 
     private final BuildingConfig cfg;
     private Dimensions dims;
-    //State state;
     private double carBottomWorldY;
 
     public ViewportCanvas(BuildingConfig cfg, Supplier<SimulationState> simulationState) {
@@ -64,10 +67,8 @@ public class ViewportCanvas extends Canvas {
             gc.setFill(Theme.NEUTRAL_400);
             gc.fillText("FLOOR " + i, 8, sy-6);
 
-            // sensor little things on the shaft
-            SimulationState simState = simulationState.get();
-            boolean upperSensorActive = simState.upperSensorState() == i;
-            boolean lowerSensorActive = simState.lowerSensorState() == i;
+            boolean upperSensorActive = shouldDrawSensorActive(i, SensorPlacement.UPPER);
+            boolean lowerSensorActive = shouldDrawSensorActive(i, SensorPlacement.LOWER);
             gc.setLineWidth(3);
             for (SensorPlacement placement : SensorPlacement.values()) {
                 double offset = placement == SensorPlacement.UPPER ? cfg.upperSensorOffset() : cfg.lowerSensorOffset();
@@ -77,14 +78,16 @@ public class ViewportCanvas extends Canvas {
                 gc.strokeLine(0,y,sensLength,y);
                 gc.strokeLine(getWidth() - sensLength, y ,getWidth(), y);
             }
-//            for(double offset : new double []{cfg.lowerSensorOffset(), cfg.upperSensorOffset()}){
-//                double y = worldToSceneY(floorWorldY + offset);
-//                gc.setStroke(Theme.YELLOW_500);
-//                gc.strokeLine(0,y,sensLength,y);
-//                gc.strokeLine(getWidth() - sensLength, y ,getWidth(), y);
-//
-//            }
         }
+    }
+
+    private boolean shouldDrawSensorActive(int floor, SensorPlacement placement) {
+        SimulationState state = simulationState.get();
+        SimulationState.LastActive last = switch (placement) {
+            case UPPER -> state.lastUpperActive();
+            case LOWER -> state.lastLowerActive();
+        };
+        return (last.floor() == floor) && (state.simTime() - last.timestampSec() <= SENSOR_HOLD_SEC);
     }
 
     private void drawCar(GraphicsContext gc) {
