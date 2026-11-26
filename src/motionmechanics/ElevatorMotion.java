@@ -48,7 +48,7 @@ public class ElevatorMotion implements ElevatorMotionApi {
     }
 
     @Override
-    public List<AlignmentChange> drainAlignmentChanges() {
-        return simulator.drainAlignmentChanges();
+    public List<MotionEvent> drainMotionEvents() {
+        return simulator.drainMotionEvents();
     }
 }

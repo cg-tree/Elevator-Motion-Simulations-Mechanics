@@ -3,6 +3,7 @@ package motionmechanics;
 import bus.Message;
 import common.*;
 import messages.AlignmentMessage;
+import messages.MotorStoppedMessage;
 
 import java.util.UUID;
 
@@ -22,18 +23,11 @@ public class BusAdapter implements Tickable {
 
     @Override
     public void tick(double dt) {
-        // Publish all alignment change events since we last ticked.
-        for (AlignmentChange change : motion.drainAlignmentChanges()) {
-            AlignmentMessage.ActiveSensors sensors = switch (change.active()) {
-                case UPPER -> AlignmentMessage.ActiveSensors.UPPER;
-                case LOWER -> AlignmentMessage.ActiveSensors.LOWER;
-                case BOTH  -> AlignmentMessage.ActiveSensors.BOTH;
-                // AlignmentMessage can't represent "no sensors active" at this point, but may need to be in the future.
-                case NONE  -> null;
-            };
-            // Do nothing if the new sensor state is "no sensors active".
-            if (sensors != null) {
-                bus.publish(id, new AlignmentMessage(change.floor(), sensors).toMsg(elevatorNum));
+        // Publish all motion events since we last ticked.
+        for (MotionEvent event : motion.drainMotionEvents()) {
+            switch (event) {
+                case AlignmentChange change -> publishAlignmentChange(change);
+                case StoppedChange change -> publishStoppedChange(change);
             }
         }
 
@@ -54,5 +48,25 @@ public class BusAdapter implements Tickable {
                 case NUDGE_UP -> motion.nudge(Direction.UP);
             }
         }
+    }
+
+    private void publishAlignmentChange(AlignmentChange change) {
+        AlignmentMessage.ActiveSensors sensors = switch (change.active()) {
+            case UPPER -> AlignmentMessage.ActiveSensors.UPPER;
+            case LOWER -> AlignmentMessage.ActiveSensors.LOWER;
+            case BOTH  -> AlignmentMessage.ActiveSensors.BOTH;
+            // AlignmentMessage can't represent "no sensors active" at this point, but may need to be in the future.
+            case NONE  -> null;
+        };
+        // Do nothing if the new sensor state is "no sensors active".
+        if (sensors != null) {
+            bus.publish(id, new AlignmentMessage(change.floor(), sensors).toMsg(elevatorNum));
+            IO.println("[BusAdapter] Published " + change);
+        }
+    }
+
+    private void publishStoppedChange(StoppedChange change) {
+        bus.publish(id, new MotorStoppedMessage(change.isStopped()).toMsg(elevatorNum));
+        IO.println("[BusAdapter] Published " + change);
     }
 }

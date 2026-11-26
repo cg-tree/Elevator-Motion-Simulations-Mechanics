@@ -1,6 +1,6 @@
 package common;
 
-public record AlignmentChange(int floor, Sensor active) {
+public record AlignmentChange(int floor, Sensor active) implements MotionEvent {
     public enum Sensor {
         UPPER,
         LOWER,

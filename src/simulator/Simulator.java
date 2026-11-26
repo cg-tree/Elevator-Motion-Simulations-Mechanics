@@ -16,8 +16,8 @@ public class Simulator {
     private SimulationState simulationState;
     /// Simulated time in seconds, advanced on every step. Used to timestamp LastActive records.
     private double simTime = 0;
-    /// Every change in alignment sensor state since the last time drainAlignmentChanges() was called.
-    private List<AlignmentChange> alignmentChanges = new ArrayList<>();
+    /// Every MotionEvent that occurred since the last time drainMotionEvents() was called.
+    private List<MotionEvent> motionEvents = new ArrayList<>();
 
     public Simulator(BuildingConfig buildingConfig) {
         this.buildingConfig = buildingConfig;
@@ -33,8 +33,102 @@ public class Simulator {
                 makeLastActive(lower, LastActive.NEVER),
                 makeLastActive(upper, LastActive.NEVER)
         );
-        // Record the initial alignment state so the bus learns where the car starts.
-        alignmentChanges.add(AlignmentChange.from(lower, upper));
+        // Initial events:
+        // - AlignmentChange so the bus knows where the car starts.
+        // - Stopped Change so the bus knows if the car starts out stopped or moving.
+        motionEvents.add(AlignmentChange.from(lower, upper));
+        motionEvents.add(new StoppedChange(elevatorState.velocity() == 0));
+    }
+
+    /**
+     * Drain all motion events since the last call.
+     * @return All motion events that occurred since the last call to drainMotionEvents().
+     */
+    public List<MotionEvent> drainMotionEvents() {
+        var drained = motionEvents;
+        motionEvents = new ArrayList<>();
+        return drained;
+    }
+
+    public boolean isAligned(){
+        int upper = simulationState.upperSensorState();
+        return upper != 0 && upper == simulationState.lowerSensorState();
+    }
+
+    public void setMotionCommand(MotionCommand motionCommand) {
+        this.motionCommand = motionCommand;
+    }
+
+    public SimulationState getSimulationState() {
+        return simulationState;
+    }
+
+    private boolean carCollided(){
+        boolean upperCollision = elevatorState.pos()>= maxPos() + buildingConfig.collisionOffset();
+        boolean lowerCollision = elevatorState.pos()<= -1*buildingConfig.collisionOffset();
+        return upperCollision || lowerCollision;
+    }
+
+    public void step(double dt){
+        step(dt,motionCommand);
+    }
+
+    public void step(double dt, MotionCommand command) {
+        this.motionCommand = command;
+
+        // Advance simulated time;
+        simTime += dt;
+
+        // Update internal state via physics simulation according to the current command.
+        ElevatorState nextElevatorState = updateElevatorState(elevatorState, dt, command);
+
+        // Elevator shaft collision logic.
+        // - NEVER MOVE AFTER A COLLISION.
+        // - Notice we set position to be slightly beyond the comparison values because we are using doubles.
+        if(nextElevatorState.pos() <= -1 *buildingConfig.collisionOffset()){
+            nextElevatorState = new ElevatorState(-1*(buildingConfig.collisionOffset()+
+                    buildingConfig.nudgeDistance()),0);
+        }else if(nextElevatorState.pos() >= maxPos()+ buildingConfig.collisionOffset()){
+            nextElevatorState = new ElevatorState(maxPos()+
+                    buildingConfig.collisionOffset()+
+                    buildingConfig.nudgeDistance(),0);
+        }
+
+        // The == comparison works because we set velocity to 0 when we clamp or overshoot.
+        boolean wasStopped = elevatorState.velocity() == 0;
+        boolean isStopped = nextElevatorState.velocity() == 0;
+        elevatorState = nextElevatorState;
+
+        // Snapshot of state available for others to read.
+        // Keep track of the last time alignment sensors were active for the GUI.
+        int lower = sensorTriggered(SensorPlacement.LOWER);
+        int upper = sensorTriggered(SensorPlacement.UPPER);
+        var nextSimState = new SimulationState(
+                elevatorState,
+                motionCommand,
+                carCollided(),
+                lower,
+                upper,
+                simTime,
+                makeLastActive(lower, simulationState.lastLowerActive()),
+                makeLastActive(upper, simulationState.lastUpperActive())
+        );
+
+        // Record alignment changes (for the bus).
+        if (simulationState.lowerSensorState() != lower || simulationState.upperSensorState() != upper) {
+            motionEvents.add(AlignmentChange.from(lower, upper));
+        }
+
+        // Record stopped changes (for the bus).
+        if (wasStopped != isStopped) {
+            motionEvents.add(new StoppedChange(isStopped));
+        }
+
+        simulationState = nextSimState;
+
+        if(command == MotionCommand.NUDGE_UP || command == MotionCommand.NUDGE_DOWN){
+            this.motionCommand = MotionCommand.STOP; // reset after step
+        }
     }
 
     /**
@@ -42,16 +136,6 @@ public class Simulator {
      */
     private LastActive makeLastActive(int floor, LastActive previous) {
         return floor != 0 ? new LastActive(floor, simTime) : previous;
-    }
-
-    /**
-     * Drains all changes since the last call.
-     * @return All changes since the last call to drainAlignmentChanges().
-     */
-    public List<AlignmentChange> drainAlignmentChanges() {
-        var drained = alignmentChanges;
-        alignmentChanges = new ArrayList<>();
-        return drained;
     }
 
     /**
@@ -81,74 +165,6 @@ public class Simulator {
         return (numFloors -1) * buildingConfig.floorToFloorHeight();
     }
 
-    public boolean isAligned(){
-        int upper = simulationState.upperSensorState();
-        return upper != 0 && upper == simulationState.lowerSensorState();
-    }
-
-    private boolean carCollided(){
-        boolean upperCollision = elevatorState.pos()>= maxPos() + buildingConfig.collisionOffset();
-        boolean lowerCollision = elevatorState.pos()<= -1*buildingConfig.collisionOffset();
-        return upperCollision || lowerCollision;
-    }
-
-    public void step(double dt, MotionCommand command) {
-        this.motionCommand = command;
-
-        // Advance simulated time;
-        simTime += dt;
-
-        // Update internal state via physics simulation according to the current command.
-        ElevatorState nxt = updateElevatorState(elevatorState, dt, command);
-        
-        // Elevator shaft collision logic.
-        // - NEVER MOVE AFTER A COLLISION.
-        // - Notice we set position to be slightly beyond the comparison values because we are using doubles.
-        if(nxt.pos() <= -1 *buildingConfig.collisionOffset()){
-            nxt = new ElevatorState(-1*(buildingConfig.collisionOffset()+
-                         buildingConfig.nudgeDistance()),0);
-        }else if(nxt.pos() >= maxPos()+ buildingConfig.collisionOffset()){
-            nxt = new ElevatorState(maxPos()+
-                    buildingConfig.collisionOffset()+
-                    buildingConfig.nudgeDistance(),0);
-        }
-
-        elevatorState = nxt;
-
-        // Snapshot of state available for others to read. Last-active sensors (for drawing) carry forward from the
-        // previous snapshot when a sensor isn't active this step.
-        int lower = sensorTriggered(SensorPlacement.LOWER);
-        int upper = sensorTriggered(SensorPlacement.UPPER);
-        var nextSimState = new SimulationState(
-                elevatorState,
-                motionCommand,
-                carCollided(),
-                lower,
-                upper,
-                simTime,
-                makeLastActive(lower, simulationState.lastLowerActive()),
-                makeLastActive(upper, simulationState.lastUpperActive())
-        );
-
-        // Record alignment changes (for the bus).
-        if (simulationState.lowerSensorState() != lower || simulationState.upperSensorState() != upper) {
-            alignmentChanges.add(AlignmentChange.from(lower, upper));
-        }
-
-        simulationState = nextSimState;
-
-        if(command == MotionCommand.NUDGE_UP || command == MotionCommand.NUDGE_DOWN){
-            this.motionCommand = MotionCommand.STOP; // reset after step
-        }
-    }
-    public void step(double dt){
-        step(dt,motionCommand);
-    }
-
-    public void setMotionCommand(MotionCommand motionCommand) {
-        this.motionCommand = motionCommand;
-    }
-
     private double sensorOffset(SensorPlacement placement) {
         return switch (placement) {
             case UPPER -> buildingConfig.upperSensorOffset();
@@ -165,10 +181,6 @@ public class Simulator {
 
     private boolean getSensorValue(double pos1, double pos2, double tol) {
         return abs(pos1-pos2)<=tol;
-    }
-
-    public SimulationState getSimulationState() {
-        return simulationState;
     }
 
     private ElevatorState updateElevatorState(ElevatorState currentState, double dt, MotionCommand command){

@@ -11,5 +11,5 @@ public interface ElevatorMotionApi {
     int lowerFloorSensorTriggered(); // returns the floor of the lower shaft sensor trigger, or 0 if none
     boolean isAligned(); //true if (upperFloorSensorTriggered == lowerFloorSensorTriggered) and neither is 0
 
-    List<AlignmentChange> drainAlignmentChanges();
+    List<MotionEvent> drainMotionEvents();
 }
