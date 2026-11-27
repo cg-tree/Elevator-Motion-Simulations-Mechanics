@@ -117,6 +117,7 @@ public class Simulator {
         // Record alignment changes (for the bus).
         if (simulationState.lowerSensorState() != lower || simulationState.upperSensorState() != upper) {
             motionEvents.add(AlignmentChange.from(lower, upper));
+            IO.println("POS = " + elevatorState.pos() + ", " + AlignmentChange.from(lower, upper));
         }
 
         // Record stopped changes (for the bus).
@@ -129,6 +130,7 @@ public class Simulator {
         if(command == MotionCommand.NUDGE_UP || command == MotionCommand.NUDGE_DOWN){
             this.motionCommand = MotionCommand.STOP; // reset after step
         }
+
     }
 
     /**
@@ -165,22 +167,39 @@ public class Simulator {
         return (numFloors -1) * buildingConfig.floorToFloorHeight();
     }
 
+    /**
+     * Height of the lower or upper alignment sensor relative to the reference point.
+     * - For a cabin sensor, reference point is the bottom of the elevator cabin.
+     * - For a shaft sensor, the reference point is the floor level for that floor.
+     */
     private double sensorOffset(SensorPlacement placement) {
         return switch (placement) {
             case UPPER -> buildingConfig.upperSensorOffset();
             case LOWER -> buildingConfig.lowerSensorOffset();
         };
     }
+
+    /**
+     * Absolute height of a shaft alignment sensor.
+     */
     private double getSensorPos(int floorNumber, SensorPlacement placement) {
         return (floorNumber-1)* buildingConfig.floorToFloorHeight() + sensorOffset(placement);
     }
 
+    /**
+     * Current height of a sensor on the elevator cabin.
+     */
     private double getElevatorSensorPos(double elevatorPos, SensorPlacement placement) {
         return elevatorPos + sensorOffset(placement);
     }
 
     private boolean getSensorValue(double pos1, double pos2, double tol) {
-        return abs(pos1-pos2)<=tol;
+        // When both upper and lower sensor alignments are right on the edge of being within tol, floating point error
+        // can cause one to fall out of tol while the other falls in. This creates a misleading alignment event where
+        // only one sensor is triggered.
+        // Add some epsilon to the tol which is larger than the floating point error to avoid this.
+        double eps = 1e-9;
+        return abs(pos1-pos2)<=tol+eps;
     }
 
     private ElevatorState updateElevatorState(ElevatorState currentState, double dt, MotionCommand command){

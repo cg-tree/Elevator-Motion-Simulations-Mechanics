@@ -35,7 +35,7 @@ public class BusAdapter implements Tickable {
         Message m;
         while ((m = bus.getMsg(id, Topic.MOTION_COMMAND.encode(), elevatorNum)) != null) {
             MotionCommand cmd = MotionCommand.fromBody(m.body());
-            IO.println("[BusAdapter] MotionCommand received: " + cmd);
+//            IO.println("[BusAdapter] MotionCommand received: " + cmd);
             switch (cmd) {
                 case START_UP -> motion.start(Direction.UP);
 
@@ -55,18 +55,14 @@ public class BusAdapter implements Tickable {
             case UPPER -> AlignmentMessage.ActiveSensors.UPPER;
             case LOWER -> AlignmentMessage.ActiveSensors.LOWER;
             case BOTH  -> AlignmentMessage.ActiveSensors.BOTH;
-            // AlignmentMessage can't represent "no sensors active" at this point, but may need to be in the future.
-            case NONE  -> null;
+            case NONE  -> AlignmentMessage.ActiveSensors.NONE;
         };
-        // Do nothing if the new sensor state is "no sensors active".
-        if (sensors != null) {
-            bus.publish(id, new AlignmentMessage(change.floor(), sensors).toMsg(elevatorNum));
-            IO.println("[BusAdapter] Published " + change);
-        }
+        bus.publish(id, new AlignmentMessage(change.floor(), sensors).toMsg(elevatorNum));
+//        IO.println("[BusAdapter] Published " + change);
     }
 
     private void publishStoppedChange(StoppedChange change) {
         bus.publish(id, new MotorStoppedMessage(change.isStopped()).toMsg(elevatorNum));
-        IO.println("[BusAdapter] Published " + change);
+//        IO.println("[BusAdapter] Published " + change);
     }
 }
