@@ -31,8 +31,8 @@ public class MockMotionController implements Tickable {
     /**
      * Runs a mock controller as its own process, driving elevator 1 over the software bus.
      */
-    static void main() {
-        SoftwareBusApi bus = new SoftwareBusWrapper();
+    static void main(String[] args) {
+        SoftwareBusApi bus = new SoftwareBusWrapper(SoftwareBusWrapper.portFromArgs(args));
         MockMotionController mockMotion = new MockMotionController(bus, 1);
 
         // We don't want the timer to shut down when we hit the end of main(), so don't wrap

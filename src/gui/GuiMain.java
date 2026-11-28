@@ -19,7 +19,8 @@ public class GuiMain extends Application {
         BuildingConfig cfg = BuildingConfigFactory.getDefault();
         Simulator sim = new Simulator(cfg);
         ElevatorMotion motion = new ElevatorMotion(sim);
-        SoftwareBusApi bus = new SoftwareBusWrapper();
+        String[] args = getParameters().getRaw().toArray(new String[0]);
+        SoftwareBusApi bus = new SoftwareBusWrapper(SoftwareBusWrapper.portFromArgs(args));
         BusAdapter adapter = new BusAdapter(bus, motion, 1);
 
         AppView appView = new AppView(cfg, sim::getSimulationState, motion);

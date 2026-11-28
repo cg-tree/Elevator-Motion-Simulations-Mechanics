@@ -11,11 +11,19 @@ import java.util.UUID;
  */
 public class SoftwareBusWrapper implements SoftwareBusApi {
     private static final String ROUTER_IP = "localhost";
-    private static final int ROUTER_PORT = 7150;
+    public static final int DEFAULT_PORT = 7150;
     private final SoftwareBus bus;
 
     public SoftwareBusWrapper() {
-        bus = new SoftwareBus(ROUTER_IP, ROUTER_PORT);
+        this(DEFAULT_PORT);
+    }
+
+    public SoftwareBusWrapper(int routerPort) {
+        bus = new SoftwareBus(ROUTER_IP, routerPort);
+    }
+
+    public static int portFromArgs(String[] args) {
+        return args.length > 0 ? Integer.parseInt(args[0]) : DEFAULT_PORT;
     }
 
 
