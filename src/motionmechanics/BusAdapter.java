@@ -3,6 +3,7 @@ package motionmechanics;
 import bus.Message;
 import common.*;
 import messages.AlignmentMessage;
+import messages.MotionCommandMessage;
 import messages.MotorStoppedMessage;
 
 import java.util.UUID;
@@ -34,7 +35,7 @@ public class BusAdapter implements Tickable {
         // Read all enqueued messages from the bus.
         Message m;
         while ((m = bus.getMsg(id, Topic.MOTION_COMMAND.encode(), elevatorNum)) != null) {
-            MotionCommand cmd = MotionCommand.fromBody(m.body());
+            MotionCommandMessage cmd = MotionCommandMessage.STOP.fromBody(m.body());
 //            IO.println("[BusAdapter] MotionCommand received: " + cmd);
             switch (cmd) {
                 case START_UP -> motion.start(Direction.UP);

@@ -7,12 +7,12 @@ public record MotorStoppedMessage(boolean isStopped) implements BusMessage {
     }
 
     @Override
-    public int body() {
-        if(isStopped){return 1;}
-        return 0;
+    public int[] body() {
+        if(isStopped){return new int[]{1};}
+        return new int[]{0};
     }
 
-    public MotorStoppedMessage fromBody(int body) {
-        return new MotorStoppedMessage(body == 1);
+    public MotorStoppedMessage fromBody(int[] body) {
+        return new MotorStoppedMessage(body[0] == 1);
     }
 }

@@ -1,8 +1,8 @@
 package motionmechanics;
 
-import bus.Message;
 import bus.SoftwareBusWrapper;
 import common.*;
+import messages.MotionCommandMessage;
 
 import java.util.Random;
 import java.util.UUID;
@@ -57,8 +57,8 @@ public class MockMotionController implements Tickable {
         bus.subscribe(id, Topic.CAR_DETECTION.encode(), elevatorNum);
     }
 
-    private void send(MotionCommand cmd){
-        bus.publish(id, new Message(cmd.topic().encode(), elevatorNum, cmd.body()));
+    private void send(MotionCommandMessage cmd){
+        bus.publish(id, cmd.toMsg(elevatorNum));
     }
 
     @Override
@@ -75,7 +75,7 @@ public class MockMotionController implements Tickable {
         }
         switch (nextAction) {
             case STOP -> {
-                send(MotionCommand.STOP);
+                send(MotionCommandMessage.STOP);
                 nextAction = Action.WAIT;
                 nextActionAt = t + 1;
             }
@@ -118,10 +118,10 @@ public class MockMotionController implements Tickable {
         }
 
         if(dir == Direction.UP){
-            send(MotionCommand.START_UP);
+            send(MotionCommandMessage.START_UP);
 
         }else if(dir == Direction.DOWN){
-            send(MotionCommand.START_DOWN);
+            send(MotionCommandMessage.START_DOWN);
         }
         nextAction = Action.STOP;
         nextActionAt = t + nFloors;

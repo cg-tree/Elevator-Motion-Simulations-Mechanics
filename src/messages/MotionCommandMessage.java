@@ -14,14 +14,14 @@ public enum MotionCommandMessage implements BusMessage {
         return Topics.MOTION_COMMAND;
     }
 
-    public int body() {
-        return encoding;
+    public int[] body() {
+        return new int[]{encoding};
     }
 
-    public MotionCommandMessage fromBody(int body) {
+    public MotionCommandMessage fromBody(int[] body) {
         for (MotionCommandMessage cmd : values()) {
-            if (cmd.encoding == body) return cmd;
+            if (cmd.encoding == body[0]) return cmd;
         }
-        throw new IllegalArgumentException("Unrecognized encoded MotionCommand body: " + body);
+        throw new IllegalArgumentException("Unrecognized encoded MotionCommand body: " + body[0]);
     }
 }
