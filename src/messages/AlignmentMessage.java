@@ -20,6 +20,7 @@ public record AlignmentMessage(int floor, ActiveSensors sensors) implements BusM
 
     @Override
     public int body() {
+        // Inverse of fromBody: floor in the high bits, sensor mask in the low 2 bits.
         return (floor << 2) | sensors.encoding;
     }
 
@@ -29,6 +30,21 @@ public record AlignmentMessage(int floor, ActiveSensors sensors) implements BusM
     }
 
     public AlignmentMessage fromBody(int body) {
+        int floor = body>>2;
+        int sensors = body & SensorMask.BOTH;
+        if(sensors == SensorMask.BOTH){
+            return new AlignmentMessage(floor, ActiveSensors.BOTH);
+        } else if (sensors == SensorMask.UPPER){
+            return new AlignmentMessage(floor,ActiveSensors.UPPER);
+        } else if (sensors == SensorMask.LOWER){
+            return new AlignmentMessage(floor, ActiveSensors.LOWER);
+        } else if (sensors == SensorMask.NONE){
+            return new AlignmentMessage(floor, ActiveSensors.NONE);
+        }
+        throw new UnsupportedOperationException();
+    }
+
+    public static AlignmentMessage from(int body) {
         int floor = body>>2;
         int sensors = body & SensorMask.BOTH;
         if(sensors == SensorMask.BOTH){
