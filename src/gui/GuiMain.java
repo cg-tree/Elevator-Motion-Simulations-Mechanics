@@ -21,7 +21,8 @@ public class GuiMain extends Application {
         ElevatorMotion motion = new ElevatorMotion(sim);
         String[] args = getParameters().getRaw().toArray(new String[0]);
         SoftwareBusApi bus = new SoftwareBusWrapper(SoftwareBusWrapper.portFromArgs(args));
-        BusAdapter adapter = new BusAdapter(bus, motion, 1);
+        int elevatorNumber = args.length > 1 ? Integer.parseInt(args[1]) : 1;
+        BusAdapter adapter = new BusAdapter(bus, motion, elevatorNumber);
 
         AppView appView = new AppView(cfg, sim::getSimulationState, motion);
 
@@ -31,7 +32,7 @@ public class GuiMain extends Application {
         clock.start();
         primaryStage.setOnCloseRequest(e-> clock.stop());
         Scene scene = new Scene(appView, 1200, 700); //original height: 900
-        primaryStage.setTitle("Motion Simulation Mechanics");
+        primaryStage.setTitle("Motion Simulation Mechanics - Elevator " + elevatorNumber);
         primaryStage.setScene(scene);
         primaryStage.show();
     }
